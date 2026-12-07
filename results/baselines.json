@@ -341,6 +341,415 @@
           "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
         }
       }
+    },
+    {
+      "baseline_id": "lewm_pusht_seed42",
+      "env": "Push-T",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-pusht",
+      "paper_arxiv": "2603.19312",
+      "paper_reported_success_rate": 0.94,
+      "commit_sha": "eeb48fc656e4ec2558c1d8c3897302047fc202a7",
+      "config_hash": "4b9ca611ad13",
+      "metrics_path": "results/baselines/pusht_lewm_seed42/metrics.json",
+      "metrics": {
+        "env": "Push-T",
+        "seed": 42,
+        "success_rate": 0.94,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.006083535165920883,
+            0.013998002948560044,
+            0.024375231803000597,
+            0.038661376972657334,
+            0.050861784414635645
+          ],
+          "per_step_cosine": [
+            0.9969266395083441,
+            0.9926106569837914,
+            0.9870428699437195,
+            0.9800793351453357,
+            0.9741225808851909
+          ],
+          "mean_mse": 0.0267959862609549,
+          "terminal_mse": 0.050861784414635645,
+          "drift_ratio": 8.360563887187878
+        },
+        "latent_diagnostics": {
+          "effective_rank": 116.17580379979324,
+          "rank_ratio": 0.6050823114572564,
+          "std_mean": 1.0013542320970281,
+          "std_min": 0.7116116698591388,
+          "std_max": 1.163991599640692,
+          "off_diag_cov_norm": 15.489550232954638,
+          "random_mean": 0.0036941830834977,
+          "random_max": 0.016331528674528514,
+          "principal_max": 0.10351042866466748,
+          "minor_max": 0.40804577105830053,
+          "blind_spot_gap": 0.4043515879748028
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 10.275026651792533,
+          "terminal_nn_dist": 8.8181677945899,
+          "shortcut_ratio": 1.169878307737387,
+          "per_step_nn_dist": [
+            8.464822487816276,
+            8.711604539751793,
+            8.87869356892749,
+            8.974197553943787,
+            9.073807206876312,
+            8.8181677945899
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 113.09366454700103,
+          "peak_vram_mb": 1795.3024,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "ngc_pusht_seed42",
+      "env": "Push-T",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm + NGC",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-pusht",
+      "paper_arxiv": "2610.25013",
+      "commit_sha": "4c27d715170e55aff847b5fa4e70da3629647da2",
+      "config_hash": "a572c9c4104a",
+      "metrics_path": "results/baselines/pusht_ngc_seed42/metrics.json",
+      "metrics": {
+        "env": "Push-T",
+        "seed": 42,
+        "success_rate": 0.98,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.006083535165920883,
+            0.013998002948560044,
+            0.024375231803000597,
+            0.038661376972657334,
+            0.050861784414635645
+          ],
+          "per_step_cosine": [
+            0.9969266395083441,
+            0.9926106569837914,
+            0.9870428699437195,
+            0.9800793351453357,
+            0.9741225808851909
+          ],
+          "mean_mse": 0.0267959862609549,
+          "terminal_mse": 0.050861784414635645,
+          "drift_ratio": 8.360563887187878
+        },
+        "latent_diagnostics": {
+          "effective_rank": 116.17580379979324,
+          "rank_ratio": 0.6050823114572564,
+          "std_mean": 1.0013542320970281,
+          "std_min": 0.7116116698591388,
+          "std_max": 1.163991599640692,
+          "off_diag_cov_norm": 15.489550232954638,
+          "random_mean": 0.0036941830834977,
+          "random_max": 0.016331528674528514,
+          "principal_max": 0.10351042866466748,
+          "minor_max": 0.40804577105830053,
+          "blind_spot_gap": 0.4043515879748028
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 10.226796086155273,
+          "terminal_nn_dist": 8.739430102748637,
+          "shortcut_ratio": 1.1850177555859154,
+          "per_step_nn_dist": [
+            8.370171144658368,
+            8.649970732965127,
+            8.821780948795714,
+            8.962518686720683,
+            9.034968145190057,
+            8.739430102748635
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 111.46240860099897,
+          "peak_vram_mb": 1799.284736,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "lewm_pusht_h50_seed42",
+      "env": "Push-T",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-pusht",
+      "paper_arxiv": "2603.19312",
+      "commit_sha": "053fe50b9d829fccb40c23746e636213f184b488",
+      "config_hash": "c40787f3791b",
+      "metrics_path": "results/baselines/pusht_h50_lewm_seed42/metrics.json",
+      "metrics": {
+        "env": "Push-T",
+        "seed": 42,
+        "success_rate": 0.54,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.006083535165920883,
+            0.013998002948560044,
+            0.024375231803000597,
+            0.038661376972657334,
+            0.050861784414635645
+          ],
+          "per_step_cosine": [
+            0.9969266395083441,
+            0.9926106569837914,
+            0.9870428699437195,
+            0.9800793351453357,
+            0.9741225808851909
+          ],
+          "mean_mse": 0.0267959862609549,
+          "terminal_mse": 0.050861784414635645,
+          "drift_ratio": 8.360563887187878
+        },
+        "latent_diagnostics": {
+          "effective_rank": 116.17580379979324,
+          "rank_ratio": 0.6050823114572564,
+          "std_mean": 1.0013542320970281,
+          "std_min": 0.7116116698591388,
+          "std_max": 1.163991599640692,
+          "off_diag_cov_norm": 15.489550232954638,
+          "random_mean": 0.0036941830834977,
+          "random_max": 0.016331528674528514,
+          "principal_max": 0.10351042866466748,
+          "minor_max": 0.40804577105830053,
+          "blind_spot_gap": 0.4043515879748028
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 10.48162674466188,
+          "terminal_nn_dist": 9.255600277709043,
+          "shortcut_ratio": 1.126977815552776,
+          "per_step_nn_dist": [
+            8.822902922937358,
+            9.107536299298971,
+            9.414018927092743,
+            9.524889813222261,
+            9.550434548114596,
+            9.255600277709046
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 188.14858633899894,
+          "peak_vram_mb": 1795.3024,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "ngc_pusht_h50_seed42",
+      "env": "Push-T",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm + NGC",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-pusht",
+      "paper_arxiv": "2610.25013",
+      "commit_sha": "b54650eb52564f728f0673a3376f9427073249ea",
+      "config_hash": "824b41b09595",
+      "metrics_path": "results/baselines/pusht_h50_ngc_seed42/metrics.json",
+      "metrics": {
+        "env": "Push-T",
+        "seed": 42,
+        "success_rate": 0.68,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.006083535165920883,
+            0.013998002948560044,
+            0.024375231803000597,
+            0.038661376972657334,
+            0.050861784414635645
+          ],
+          "per_step_cosine": [
+            0.9969266395083441,
+            0.9926106569837914,
+            0.9870428699437195,
+            0.9800793351453357,
+            0.9741225808851909
+          ],
+          "mean_mse": 0.0267959862609549,
+          "terminal_mse": 0.050861784414635645,
+          "drift_ratio": 8.360563887187878
+        },
+        "latent_diagnostics": {
+          "effective_rank": 116.17580379979324,
+          "rank_ratio": 0.6050823114572564,
+          "std_mean": 1.0013542320970281,
+          "std_min": 0.7116116698591388,
+          "std_max": 1.163991599640692,
+          "off_diag_cov_norm": 15.489550232954638,
+          "random_mean": 0.0036941830834977,
+          "random_max": 0.016331528674528514,
+          "principal_max": 0.10351042866466748,
+          "minor_max": 0.40804577105830053,
+          "blind_spot_gap": 0.4043515879748028
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 10.225937994491114,
+          "terminal_nn_dist": 8.979936332001008,
+          "shortcut_ratio": 1.1233303290893046,
+          "per_step_nn_dist": [
+            8.703574881770514,
+            8.809959148467666,
+            8.94282020204165,
+            9.103026659443271,
+            9.125045898796598,
+            8.979936332001005
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 176.373636626,
+          "peak_vram_mb": 1799.284736,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "lewm_pusht_ood_seed42",
+      "env": "Push-T",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-pusht",
+      "paper_arxiv": "2603.19312",
+      "commit_sha": "d9edd72f4fe8aceaedc072f7fe84eab30d28cea6",
+      "config_hash": "ac7495ffeb76",
+      "metrics_path": "results/baselines/pusht_ood_lewm_seed42/metrics.json",
+      "metrics": {
+        "env": "Push-T",
+        "seed": 42,
+        "success_rate": 0.0,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.006083535165920883,
+            0.013998002948560044,
+            0.024375231803000597,
+            0.038661376972657334,
+            0.050861784414635645
+          ],
+          "per_step_cosine": [
+            0.9969266395083441,
+            0.9926106569837914,
+            0.9870428699437195,
+            0.9800793351453357,
+            0.9741225808851909
+          ],
+          "mean_mse": 0.0267959862609549,
+          "terminal_mse": 0.050861784414635645,
+          "drift_ratio": 8.360563887187878
+        },
+        "latent_diagnostics": {
+          "effective_rank": 116.17580379979324,
+          "rank_ratio": 0.6050823114572564,
+          "std_mean": 1.0013542320970281,
+          "std_min": 0.7116116698591388,
+          "std_max": 1.163991599640692,
+          "off_diag_cov_norm": 15.489550232954638,
+          "random_mean": 0.0036941830834977,
+          "random_max": 0.016331528674528514,
+          "principal_max": 0.10351042866466748,
+          "minor_max": 0.40804577105830053,
+          "blind_spot_gap": 0.4043515879748028
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 11.148162463645367,
+          "terminal_nn_dist": 10.249220761118767,
+          "shortcut_ratio": 1.0626775215264304,
+          "per_step_nn_dist": [
+            10.56526404409464,
+            10.35186574997344,
+            10.375743303953529,
+            10.423557476673157,
+            10.365406339652628,
+            10.249220761118764
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 153.88815904699914,
+          "peak_vram_mb": 1795.3024,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "ngc_pusht_ood_seed42",
+      "env": "Push-T",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm + NGC",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-pusht",
+      "paper_arxiv": "2610.25013",
+      "commit_sha": "472a9c9b25a5339f599929d44057e92af478e325",
+      "config_hash": "5b7e127b08cb",
+      "metrics_path": "results/baselines/pusht_ood_ngc_seed42/metrics.json",
+      "metrics": {
+        "env": "Push-T",
+        "seed": 42,
+        "success_rate": 0.0,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.006083535165920883,
+            0.013998002948560044,
+            0.024375231803000597,
+            0.038661376972657334,
+            0.050861784414635645
+          ],
+          "per_step_cosine": [
+            0.9969266395083441,
+            0.9926106569837914,
+            0.9870428699437195,
+            0.9800793351453357,
+            0.9741225808851909
+          ],
+          "mean_mse": 0.0267959862609549,
+          "terminal_mse": 0.050861784414635645,
+          "drift_ratio": 8.360563887187878
+        },
+        "latent_diagnostics": {
+          "effective_rank": 116.17580379979324,
+          "rank_ratio": 0.6050823114572564,
+          "std_mean": 1.0013542320970281,
+          "std_min": 0.7116116698591388,
+          "std_max": 1.163991599640692,
+          "off_diag_cov_norm": 15.489550232954638,
+          "random_mean": 0.0036941830834977,
+          "random_max": 0.016331528674528514,
+          "principal_max": 0.10351042866466748,
+          "minor_max": 0.40804577105830053,
+          "blind_spot_gap": 0.4043515879748028
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 10.967701190906071,
+          "terminal_nn_dist": 9.550519853148064,
+          "shortcut_ratio": 1.1404458438620462,
+          "per_step_nn_dist": [
+            10.537410812546437,
+            10.25237882191414,
+            10.171096999806144,
+            10.11364024121181,
+            9.870575630218312,
+            9.55051985314806
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 158.9963776730001,
+          "peak_vram_mb": 1799.284736,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
     }
   ]
 }
