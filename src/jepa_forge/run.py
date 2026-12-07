@@ -45,6 +45,10 @@ def dispatch_config(
         runner = _load_module("jepa_forge_eval_tworoom", root / "eval" / "tworoom.py")
         return runner.run_from_config(cfg, config_path=config_path, repo_root=root)
 
+    if task == "eval_benchmark":
+        runner = _load_module("jepa_forge_eval_benchmark", root / "eval" / "benchmark.py")
+        return runner.run_from_config(cfg, config_path=config_path, repo_root=root)
+
     raise ValueError(f"Unsupported task/env configuration: task={task!r}, env={env!r}.")
 
 

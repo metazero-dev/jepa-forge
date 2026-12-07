@@ -115,6 +115,12 @@ class TestEvalSchema(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dispatch_config({"task": "unknown_task", "env": "TwoRoom"})
 
+            bench_cfg = {"task": "eval_benchmark", "env": "Push-T", "seed": 42}
+            with mock.patch("jepa_forge.run._load_module", return_value=fake_runner) as loader:
+                out = dispatch_config(bench_cfg, config_path=cfg_path, repo_root=Path(tmp))
+                self.assertEqual(out, expected_out)
+                self.assertEqual(loader.call_args[0][0], "jepa_forge_eval_benchmark")
+
 
 if __name__ == "__main__":
     unittest.main()
