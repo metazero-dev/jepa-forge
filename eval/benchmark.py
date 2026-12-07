@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+import gymnasium as gym
 import hydra
 import numpy as np
 import stable_pretraining as spt
@@ -98,6 +99,28 @@ def _encode_frames(
             out = model.encode({"pixels": batch.unsqueeze(1)})["emb"][:, 0]
             latents.append(out.detach().cpu().float().numpy())
     return np.concatenate(latents, axis=0)
+
+
+class _EnsureGoalWrapper(gym.Wrapper):
+    """Ensure episodic envs (e.g. TwoRoomEnv) expose rendered `goal` in info dict."""
+
+    def _inject_goal(self, info: dict[str, Any]) -> dict[str, Any]:
+        if "goal" not in info and getattr(self.env.unwrapped, "_target_img", None) is not None:
+            t = self.env.unwrapped._target_img
+            if torch.is_tensor(t):
+                arr = t.permute(1, 2, 0).detach().cpu().numpy() if t.shape[0] in (1, 3) else t.detach().cpu().numpy()
+            else:
+                arr = np.asarray(t)
+            info["goal"] = arr
+        return info
+
+    def reset(self, **kwargs: Any) -> tuple[Any, dict[str, Any]]:
+        obs, info = self.env.reset(**kwargs)
+        return obs, self._inject_goal(info)
+
+    def step(self, action: Any) -> tuple[Any, float, bool, bool, dict[str, Any]]:
+        obs, reward, terminated, truncated, info = self.env.step(action)
+        return obs, reward, terminated, truncated, self._inject_goal(info)
 
 
 class _ObservingSolver:
@@ -331,11 +354,13 @@ def run_from_config(
             eval_budget if eval_mode == "episodic" else 2 * eval_budget,
         )
     )
+    pre_wrappers = [_EnsureGoalWrapper] if eval_mode == "episodic" else None
     world = swm.World(
         env_name=env_name,
         num_envs=num_envs,
         max_episode_steps=max_episode_steps,
         image_shape=(img_size, img_size),
+        pre_wrappers=pre_wrappers,
         **world_cfg,
     )
     try:
@@ -372,6 +397,7 @@ def run_from_config(
                 episodes=num_eval,
                 seed=seed,
                 options=eval_cfg.get("options"),
+                reset_mode="wait" if num_envs == num_eval else "auto",
             )
         else:
             raise ValueError(f"Unsupported eval.mode: {eval_mode!r}")
