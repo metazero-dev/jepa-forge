@@ -1,0 +1,166 @@
+"""Zero-Graph Interval Quasimetric World-Model Head (Q-LeWM)."""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+from torch.nn.utils.parametrizations import spectral_norm
+from stable_worldmodel.wm.lewm import LeWM
+
+
+class IQEHead(nn.Module):
+    """Interval Quasimetric Embedding (IQE) head over frozen JEPA latent vectors.
+
+    Computes d_IQE(a, b) = scale * [alpha * mean_k max_m ReLU(u_{k,m}(a) - u_{k,m}(b))
+                                    + (1 - alpha) * mean_{k,m} ReLU(u_{k,m}(a) - u_{k,m}(b))],
+    guaranteeing non-negativity, d(z, z) = 0, exact triangle inequality, and asymmetry.
+    """
+
+    def __init__(
+        self,
+        latent_dim: int = 192,
+        hidden_dim: int = 384,
+        num_components: int = 32,
+        group_size: int = 8,
+        init_alpha_logit: float = 0.0,
+        use_spectral_norm: bool = False,
+    ) -> None:
+        super().__init__()
+        self.latent_dim = int(latent_dim)
+        self.hidden_dim = int(hidden_dim)
+        self.num_components = int(num_components)
+        self.group_size = int(group_size)
+        self.use_spectral_norm = bool(use_spectral_norm)
+        out_dim = self.num_components * self.group_size
+
+        def _linear(in_f: int, out_f: int) -> nn.Module:
+            layer = nn.Linear(in_f, out_f)
+            return spectral_norm(layer) if self.use_spectral_norm else layer
+
+        self.in_norm = nn.LayerNorm(self.latent_dim)
+        self.fc1 = _linear(self.latent_dim, self.hidden_dim)
+        self.norm1 = nn.LayerNorm(self.hidden_dim)
+        self.fc2 = _linear(self.hidden_dim, self.hidden_dim)
+        self.norm2 = nn.LayerNorm(self.hidden_dim)
+        self.fc_out = _linear(self.hidden_dim, out_dim)
+        self.skip = _linear(self.latent_dim, out_dim)
+        self.alpha_logit = nn.Parameter(torch.tensor(float(init_alpha_logit), dtype=torch.float32))
+        if self.use_spectral_norm:
+            init_log_scale = math.log(math.e - 1.0)
+            self.log_scale: nn.Parameter | None = nn.Parameter(
+                torch.tensor(init_log_scale, dtype=torch.float32)
+            )
+        else:
+            self.register_parameter("log_scale", None)
+
+    def encode_quasimetric(self, z: torch.Tensor) -> torch.Tensor:
+        """Map latent embeddings (..., D) to quasimetric coordinates (..., K, M)."""
+        orig_shape = z.shape[:-1]
+        x = self.in_norm(z.float())
+        h = F.silu(self.norm1(self.fc1(x)))
+        h = h + F.silu(self.norm2(self.fc2(h)))
+        u = self.fc_out(h) + self.skip(x)
+        return u.view(*orig_shape, self.num_components, self.group_size)
+
+    def distance_from_coords(self, u_a: torch.Tensor, u_b: torch.Tensor) -> torch.Tensor:
+        """Compute exact IQE quasimetric distance from pre-projected (..., K, M) tensors."""
+        diff = F.relu(u_a - u_b)
+        max_term = diff.max(dim=-1).values.mean(dim=-1)
+        mean_term = diff.mean(dim=(-1, -2))
+        alpha = torch.sigmoid(self.alpha_logit)
+        d = alpha * max_term + (1.0 - alpha) * mean_term
+        if self.log_scale is not None:
+            d = d * F.softplus(self.log_scale)
+        return d
+
+    def forward(self, z_a: torch.Tensor, z_b: torch.Tensor) -> torch.Tensor:
+        """Compute asymmetric quasimetric distance q_psi(z_a -> z_b)."""
+        return self.distance_from_coords(
+            self.encode_quasimetric(z_a), self.encode_quasimetric(z_b)
+        )
+
+
+class QLeWM(LeWM):
+    """LeWorldModel equipped with a zero-graph Interval Quasimetric Embedding planning head."""
+
+    def __init__(
+        self,
+        encoder: Any,
+        predictor: Any,
+        action_encoder: Any,
+        projector: Any = None,
+        pred_proj: Any = None,
+        *,
+        iqe_latent_dim: int = 192,
+        iqe_hidden_dim: int = 384,
+        iqe_num_components: int = 32,
+        iqe_group_size: int = 8,
+        l2_blend: float = 0.05,
+        use_quasimetric: bool = True,
+        use_spectral_norm: bool = False,
+        residual_l2: bool = False,
+        **kwargs: Any,
+    ) -> None:
+        super().__init__(
+            encoder=encoder,
+            predictor=predictor,
+            action_encoder=action_encoder,
+            projector=projector,
+            pred_proj=pred_proj,
+            **kwargs,
+        )
+        self.l2_blend = float(l2_blend)
+        self.use_quasimetric = bool(use_quasimetric)
+        self.use_spectral_norm = bool(use_spectral_norm)
+        self.residual_l2 = bool(residual_l2)
+        self.q_head = IQEHead(
+            latent_dim=iqe_latent_dim,
+            hidden_dim=iqe_hidden_dim,
+            num_components=iqe_num_components,
+            group_size=iqe_group_size,
+            use_spectral_norm=self.use_spectral_norm,
+        )
+
+    def distance(self, z_a: torch.Tensor, z_b: torch.Tensor) -> torch.Tensor:
+        """Evaluate pairwise distance d(z_a -> z_b) matching criterion semantics."""
+        q_val = self.q_head(z_a, z_b)
+        if self.residual_l2:
+            return torch.linalg.norm(z_a.float() - z_b.float(), dim=-1) + q_val
+        if self.l2_blend > 0.0:
+            mse = (z_a.float() - z_b.float()).pow(2).mean(dim=-1)
+            return q_val + self.l2_blend * mse
+        return q_val
+
+    def criterion(self, info_dict: dict[str, Any]) -> torch.Tensor:
+        """Score CEM candidates using zero-graph IQE (or residual CQ-LeWM) distance."""
+        if not self.use_quasimetric:
+            return super().criterion(info_dict)
+
+        pred_emb = info_dict["predicted_emb"]  # (B, S, T, D)
+        z_t = pred_emb[:, :, -1, :]  # (B, S, D)
+        goal_emb = info_dict["goal_emb"]
+        if goal_emb.ndim == 2:
+            z_g = goal_emb
+        elif goal_emb.ndim == 3:
+            z_g = goal_emb[:, -1, :]
+        elif goal_emb.ndim == 4:
+            z_g = goal_emb[:, 0, -1, :]
+        else:
+            raise ValueError(f"Unexpected goal_emb shape {tuple(goal_emb.shape)}.")
+
+        u_t = self.q_head.encode_quasimetric(z_t)  # (B, S, K, M)
+        u_g = self.q_head.encode_quasimetric(z_g).unsqueeze(1)  # (B, 1, K, M)
+        q_cost = self.q_head.distance_from_coords(u_t, u_g)  # (B, S)
+
+        if self.residual_l2:
+            l2_dist = torch.linalg.norm(z_t.float() - z_g.float().unsqueeze(1), dim=-1)
+            q_cost = l2_dist + q_cost
+        elif self.l2_blend > 0.0:
+            mse = (z_t.float() - z_g.float().unsqueeze(1)).pow(2).mean(dim=-1)
+            q_cost = q_cost + self.l2_blend * mse
+
+        return q_cost.to(dtype=pred_emb.dtype)
