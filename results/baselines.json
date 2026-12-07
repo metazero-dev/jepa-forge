@@ -69,6 +69,278 @@
           "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
         }
       }
+    },
+    {
+      "baseline_id": "lewm_tworoom_h50_seed42",
+      "env": "TwoRoom",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-tworooms",
+      "paper_arxiv": "2603.19312",
+      "commit_sha": "95b8bb9aab9b1831ca6e2462a28067ae6f99aa06",
+      "config_hash": "25a3d8e286c5",
+      "metrics_path": "results/baselines/tworoom_h50_lewm_seed42/metrics.json",
+      "metrics": {
+        "env": "TwoRoom",
+        "seed": 42,
+        "success_rate": 0.48,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.06086533005468753,
+            0.07552312742513324,
+            0.09132256043857162,
+            0.10464148029738217,
+            0.1447188941438556
+          ],
+          "per_step_cosine": [
+            0.9709779672129358,
+            0.9629255801437916,
+            0.9534353928339353,
+            0.9421158939902972,
+            0.9199571718296216
+          ],
+          "mean_mse": 0.09541427847192603,
+          "terminal_mse": 0.1447188941438556,
+          "drift_ratio": 2.377690123652096
+        },
+        "latent_diagnostics": {
+          "effective_rank": 113.83663696786805,
+          "rank_ratio": 0.5928991508743128,
+          "std_mean": 0.9924895733364919,
+          "std_min": 0.8351588683957909,
+          "std_max": 1.1442724443166186,
+          "off_diag_cov_norm": 15.8798925884093,
+          "random_mean": 0.015764960682315466,
+          "random_max": 0.0721547456368676,
+          "principal_max": 0.1007008679992265,
+          "minor_max": 0.40905789150144634,
+          "blind_spot_gap": 0.39329293081913086
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 9.267440365445703,
+          "terminal_nn_dist": 8.368376333800692,
+          "shortcut_ratio": 0.9938380681813884,
+          "per_step_nn_dist": [
+            4.779690246642391,
+            5.8425521455087,
+            6.064801631803647,
+            6.17553942523537,
+            6.465533711646271,
+            8.368376333800692
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 216.1709874650005,
+          "peak_vram_mb": 1795.3024,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "ngc_tworoom_h50_seed42",
+      "env": "TwoRoom",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm + NGC",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-tworooms",
+      "paper_arxiv": "2610.25013",
+      "commit_sha": "e6de1b07bfc96ac63f40053ba6c09f3c0d7e3c78",
+      "config_hash": "36034911336b",
+      "metrics_path": "results/baselines/tworoom_h50_ngc_seed42/metrics.json",
+      "metrics": {
+        "env": "TwoRoom",
+        "seed": 42,
+        "success_rate": 0.98,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.06086533005468753,
+            0.07552312742513324,
+            0.09132256043857162,
+            0.10464148029738217,
+            0.1447188941438556
+          ],
+          "per_step_cosine": [
+            0.9709779672129358,
+            0.9629255801437916,
+            0.9534353928339353,
+            0.9421158939902972,
+            0.9199571718296216
+          ],
+          "mean_mse": 0.09541427847192603,
+          "terminal_mse": 0.1447188941438556,
+          "drift_ratio": 2.377690123652096
+        },
+        "latent_diagnostics": {
+          "effective_rank": 113.83663696786805,
+          "rank_ratio": 0.5928991508743128,
+          "std_mean": 0.9924895733364919,
+          "std_min": 0.8351588683957909,
+          "std_max": 1.1442724443166186,
+          "off_diag_cov_norm": 15.8798925884093,
+          "random_mean": 0.015764960682315466,
+          "random_max": 0.0721547456368676,
+          "principal_max": 0.1007008679992265,
+          "minor_max": 0.40905789150144634,
+          "blind_spot_gap": 0.39329293081913086
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 7.422872122879589,
+          "terminal_nn_dist": 5.576152372512172,
+          "shortcut_ratio": 1.3813884650051764,
+          "per_step_nn_dist": [
+            4.662039980935389,
+            5.890073990833531,
+            5.563902043422854,
+            5.483256543174765,
+            5.52940155402639,
+            5.57615237251217
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 117.08622217500033,
+          "peak_vram_mb": 1799.284736,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "lewm_tworoom_ood_seed42",
+      "env": "TwoRoom",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-tworooms",
+      "paper_arxiv": "2603.19312",
+      "commit_sha": "d6f502018b5d6df46dfb9580ca1e776137b47518",
+      "config_hash": "f202eb15bfb0",
+      "metrics_path": "results/baselines/tworoom_ood_lewm_seed42/metrics.json",
+      "metrics": {
+        "env": "TwoRoom",
+        "seed": 42,
+        "success_rate": 0.34,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.06086533005468753,
+            0.07552312742513324,
+            0.09132256043857162,
+            0.10464148029738217,
+            0.1447188941438556
+          ],
+          "per_step_cosine": [
+            0.9709779672129358,
+            0.9629255801437916,
+            0.9534353928339353,
+            0.9421158939902972,
+            0.9199571718296216
+          ],
+          "mean_mse": 0.09541427847192603,
+          "terminal_mse": 0.1447188941438556,
+          "drift_ratio": 2.377690123652096
+        },
+        "latent_diagnostics": {
+          "effective_rank": 113.83663696786805,
+          "rank_ratio": 0.5928991508743128,
+          "std_mean": 0.9924895733364919,
+          "std_min": 0.8351588683957909,
+          "std_max": 1.1442724443166186,
+          "off_diag_cov_norm": 15.8798925884093,
+          "random_mean": 0.015764960682315466,
+          "random_max": 0.0721547456368676,
+          "principal_max": 0.1007008679992265,
+          "minor_max": 0.40905789150144634,
+          "blind_spot_gap": 0.39329293081913086
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 9.931111282802247,
+          "terminal_nn_dist": 8.5612181054816,
+          "shortcut_ratio": 1.0719501211916203,
+          "per_step_nn_dist": [
+            7.565937448112776,
+            6.951618430423331,
+            6.431303811874294,
+            6.720442948583857,
+            7.0096875632191615,
+            8.5612181054816
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 141.9546566300005,
+          "peak_vram_mb": 1795.3024,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    },
+    {
+      "baseline_id": "ngc_tworoom_ood_seed42",
+      "env": "TwoRoom",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm + NGC",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-tworooms",
+      "paper_arxiv": "2610.25013",
+      "commit_sha": "fc0d16374876c3f07d77ac304dc23ecdc7485cf7",
+      "config_hash": "4582e4232000",
+      "metrics_path": "results/baselines/tworoom_ood_ngc_seed42/metrics.json",
+      "metrics": {
+        "env": "TwoRoom",
+        "seed": 42,
+        "success_rate": 0.58,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.06086533005468753,
+            0.07552312742513324,
+            0.09132256043857162,
+            0.10464148029738217,
+            0.1447188941438556
+          ],
+          "per_step_cosine": [
+            0.9709779672129358,
+            0.9629255801437916,
+            0.9534353928339353,
+            0.9421158939902972,
+            0.9199571718296216
+          ],
+          "mean_mse": 0.09541427847192603,
+          "terminal_mse": 0.1447188941438556,
+          "drift_ratio": 2.377690123652096
+        },
+        "latent_diagnostics": {
+          "effective_rank": 113.83663696786805,
+          "rank_ratio": 0.5928991508743128,
+          "std_mean": 0.9924895733364919,
+          "std_min": 0.8351588683957909,
+          "std_max": 1.1442724443166186,
+          "off_diag_cov_norm": 15.8798925884093,
+          "random_mean": 0.015764960682315466,
+          "random_max": 0.0721547456368676,
+          "principal_max": 0.1007008679992265,
+          "minor_max": 0.40905789150144634,
+          "blind_spot_gap": 0.39329293081913086
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 8.726057029163968,
+          "terminal_nn_dist": 6.856996185671104,
+          "shortcut_ratio": 1.2426185501588427,
+          "per_step_nn_dist": [
+            7.295928589867211,
+            6.395466119737693,
+            5.9639559396016,
+            6.025311301159725,
+            6.728338904495272,
+            6.856996185671104
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 135.41118982199987,
+          "peak_vram_mb": 1799.284736,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
     }
   ]
 }
