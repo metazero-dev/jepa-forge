@@ -40,9 +40,9 @@ def main() -> int:
     seeds = (42, 43, 44)
     # 1. TwoRoom, Push-T, OGBench-Cube multi-seed evaluations
     env_specs = {
-        "tworoom_h25": ("checkpoints/lewm-tworooms", "checkpoints/ngc_tworoom", "tworoom"),
-        "tworoom_h50": ("checkpoints/lewm-tworooms", "checkpoints/ngc_tworoom", "tworoom"),
-        "tworoom_ood": ("checkpoints/lewm-tworooms", "checkpoints/ngc_tworoom", "tworoom"),
+        "tworoom_h25": ("checkpoints/lewm-tworooms", "checkpoints/exp002_geodesic_cem", "tworoom"),
+        "tworoom_h50": ("checkpoints/lewm-tworooms", "checkpoints/exp002_geodesic_cem", "tworoom"),
+        "tworoom_ood": ("checkpoints/lewm-tworooms", "checkpoints/exp002_geodesic_cem", "tworoom"),
         "pusht_h25": ("checkpoints/lewm-pusht", "checkpoints/ngc_pusht", "pusht"),
         "pusht_h50": ("checkpoints/lewm-pusht", "checkpoints/ngc_pusht", "pusht"),
         "cube_h25": ("checkpoints/lewm-cube", "checkpoints/ngc_cube", "cube"),
