@@ -1,4 +1,74 @@
 {
   "schema_version": "0.1.0",
-  "baselines": []
+  "baselines": [
+    {
+      "baseline_id": "lewm_tworoom_seed42",
+      "env": "TwoRoom",
+      "seed": 42,
+      "upstream_repo": "lucas-maes/le-wm",
+      "upstream_commit": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+      "hf_repo": "quentinll/lewm-tworooms",
+      "paper_arxiv": "2603.19312",
+      "paper_reported_success_rate": 0.87,
+      "commit_sha": "840830ae9eadc727ae8e4c13bcf94a139515148a",
+      "config_hash": "7b5af0935708",
+      "metrics_path": "results/baselines/tworoom_lewm_seed42/metrics.json",
+      "metrics": {
+        "env": "TwoRoom",
+        "seed": 42,
+        "success_rate": 0.86,
+        "rollout_drift": {
+          "per_step_mse": [
+            0.06086533005468753,
+            0.07552312742513324,
+            0.09132256043857162,
+            0.10464148029738217,
+            0.1447188941438556
+          ],
+          "per_step_cosine": [
+            0.9709779672129358,
+            0.9629255801437916,
+            0.9534353928339353,
+            0.9421158939902972,
+            0.9199571718296216
+          ],
+          "mean_mse": 0.09541427847192603,
+          "terminal_mse": 0.1447188941438556,
+          "drift_ratio": 2.377690123652096
+        },
+        "latent_diagnostics": {
+          "effective_rank": 113.83663696786805,
+          "rank_ratio": 0.5928991508743128,
+          "std_mean": 0.9924895733364919,
+          "std_min": 0.8351588683957909,
+          "std_max": 1.1442724443166186,
+          "off_diag_cov_norm": 15.8798925884093,
+          "random_mean": 0.015764960682315466,
+          "random_max": 0.0721547456368676,
+          "principal_max": 0.1007008679992265,
+          "minor_max": 0.40905789150144634,
+          "blind_spot_gap": 0.39329293081913086
+        },
+        "planning_shortcut": {
+          "max_nn_dist": 7.685902967580953,
+          "terminal_nn_dist": 6.772614232786262,
+          "shortcut_ratio": 1.0851874466732927,
+          "per_step_nn_dist": [
+            4.9060258115062645,
+            5.70347425980013,
+            5.753926671720309,
+            5.703560398548034,
+            5.530765642069046,
+            6.772614232786262
+          ]
+        },
+        "compute": {
+          "wall_clock_sec": 112.32871547099967,
+          "peak_vram_mb": 1795.3024,
+          "param_count": 18034478,
+          "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+        }
+      }
+    }
+  ]
 }
