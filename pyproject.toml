@@ -24,6 +24,10 @@ hf = [
 ]
 lewm = [
     "stable-worldmodel[train,env]",
+    "hdf5plugin>=4.0",
+    "stable-pretraining>=0.1.8",
+    "datasets>=2.20.0",
+    "transformers>=4.50.0,<5",
 ]
 
 [tool.hatch.build.targets.wheel]

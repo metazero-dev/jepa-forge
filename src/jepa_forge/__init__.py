@@ -15,6 +15,7 @@ from jepa_forge.ledger import (
     get_git_metadata,
     load_and_validate_run,
     record_run,
+    validate_eval_metrics,
 )
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "rollout_drift_metrics",
     "sliced_gaussianity",
     "to_numpy",
+    "validate_eval_metrics",
 ]

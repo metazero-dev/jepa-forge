@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 SCHEMA_VERSION = "0.1.0"
+DEFAULT_EVAL_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "eval" / "schema.json"
 REQUIRED_RUN_KEYS = (
     "schema_version",
     "exp_id",
@@ -129,3 +131,58 @@ def load_and_validate_run(metrics_path: Path | str) -> dict[str, Any]:
         raise ValueError(f"Expected 'metrics' to be a dict in {path}.")
 
     return data
+
+
+def _validate_schema_node(value: Any, schema: dict[str, Any], path: str) -> None:
+    expected_type = schema.get("type")
+    if expected_type == "object":
+        if not isinstance(value, dict):
+            raise ValueError(f"Expected object at '{path}', got {type(value).__name__}.")
+        for req_key in schema.get("required", []):
+            if req_key not in value:
+                raise ValueError(f"Missing required field '{path}.{req_key}'.")
+        props = schema.get("properties", {})
+        for key, prop_schema in props.items():
+            if key in value:
+                _validate_schema_node(value[key], prop_schema, f"{path}.{key}")
+    elif expected_type == "array":
+        if not isinstance(value, list):
+            raise ValueError(f"Expected array at '{path}', got {type(value).__name__}.")
+        item_schema = schema.get("items")
+        if item_schema is not None:
+            for idx, item in enumerate(value):
+                _validate_schema_node(item, item_schema, f"{path}[{idx}]")
+    elif expected_type == "string":
+        if not isinstance(value, str):
+            raise ValueError(f"Expected string at '{path}', got {type(value).__name__}.")
+    elif expected_type == "integer":
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ValueError(f"Expected integer at '{path}', got {type(value).__name__}.")
+    elif expected_type == "number":
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError(f"Expected number at '{path}', got {type(value).__name__}.")
+        if not math.isfinite(float(value)):
+            raise ValueError(f"Expected finite number at '{path}', got {value}.")
+
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValueError(f"Invalid value at '{path}': {value!r} not in {schema['enum']}.")
+    if "minimum" in schema and float(value) < float(schema["minimum"]):
+        raise ValueError(f"Value at '{path}' ({value}) < minimum {schema['minimum']}.")
+    if "maximum" in schema and float(value) > float(schema["maximum"]):
+        raise ValueError(f"Value at '{path}' ({value}) > maximum {schema['maximum']}.")
+
+
+def validate_eval_metrics(
+    metrics: dict[str, Any],
+    schema_path: Path | str | None = None,
+) -> None:
+    """Validate canonical evaluation metrics against eval/schema.json."""
+    resolved = Path(schema_path) if schema_path is not None else DEFAULT_EVAL_SCHEMA_PATH
+    if not resolved.exists():
+        raise FileNotFoundError(f"Evaluation schema not found at {resolved}.")
+    schema = json.loads(resolved.read_text(encoding="utf-8"))
+    if schema.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError(
+            f"Ledger schema_version ({SCHEMA_VERSION}) != eval schema_version ({schema.get('schema_version')})."
+        )
+    _validate_schema_node(metrics, schema, "metrics")

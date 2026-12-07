@@ -1,4 +1,6 @@
 .venv/
+third_party/
+.licenses/
 __pycache__/
 *.pyc
 .pytest_cache/
