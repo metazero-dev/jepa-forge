@@ -1,0 +1,54 @@
+task: eval_tworoom
+exp_id: 001_manifold_anchored_cem
+env: TwoRoom
+seed: 42
+checkpoint_dir: checkpoints/exp001_manifold_cem
+data_dir: data
+dataset_name: tworoom
+output_dir: experiments/001_manifold_anchored_cem
+require_clean_git: false
+
+manifold_cem:
+  beta: 1.0
+  k: 5
+  use_margin: true
+  margin_quantile: q75
+  bank_seed: 1337
+  num_bank_frames: 4096
+
+world:
+  env_name: swm/TwoRoom-v1
+  max_episode_steps: 100
+
+eval:
+  num_eval: 50
+  goal_offset_steps: 25
+  eval_budget: 50
+  img_size: 224
+  num_support_frames: 2048
+  num_rollout_seqs: 64
+  knn_k: 5
+  num_random_slices: 64
+  top_k_slices: 4
+  callables:
+    - method: _set_state
+      args:
+        state:
+          value: proprio
+    - method: _set_goal_state
+      args:
+        goal_state:
+          value: goal_proprio
+
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5
+
+solver:
+  batch_size: 1
+  num_samples: 300
+  var_scale: 1.0
+  n_steps: 30
+  topk: 30
+  device: cuda
