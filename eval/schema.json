@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "jepa-forge Canonical Evaluation Schema",
+  "schema_version": "0.1.0",
+  "type": "object",
+  "required": [
+    "env",
+    "seed",
+    "success_rate",
+    "rollout_drift",
+    "latent_diagnostics",
+    "planning_shortcut",
+    "compute"
+  ],
+  "properties": {
+    "env": {
+      "type": "string",
+      "enum": ["TwoRoom", "Push-T", "Reacher", "OGBench-Cube"]
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "success_rate": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+    },
+    "rollout_drift": {
+      "type": "object",
+      "required": ["mean_mse", "terminal_mse", "drift_ratio", "per_step_mse", "per_step_cosine"],
+      "properties": {
+        "mean_mse": { "type": "number", "minimum": 0.0 },
+        "terminal_mse": { "type": "number", "minimum": 0.0 },
+        "drift_ratio": { "type": "number", "minimum": 0.0 },
+        "per_step_mse": { "type": "array", "items": { "type": "number" } },
+        "per_step_cosine": { "type": "array", "items": { "type": "number" } }
+      }
+    },
+    "latent_diagnostics": {
+      "type": "object",
+      "required": [
+        "effective_rank",
+        "rank_ratio",
+        "std_mean",
+        "std_min",
+        "std_max",
+        "off_diag_cov_norm",
+        "random_mean",
+        "random_max",
+        "principal_max",
+        "minor_max",
+        "blind_spot_gap"
+      ],
+      "properties": {
+        "effective_rank": { "type": "number", "minimum": 0.0 },
+        "rank_ratio": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "std_mean": { "type": "number", "minimum": 0.0 },
+        "std_min": { "type": "number", "minimum": 0.0 },
+        "std_max": { "type": "number", "minimum": 0.0 },
+        "off_diag_cov_norm": { "type": "number", "minimum": 0.0 },
+        "random_mean": { "type": "number", "minimum": 0.0 },
+        "random_max": { "type": "number", "minimum": 0.0 },
+        "principal_max": { "type": "number", "minimum": 0.0 },
+        "minor_max": { "type": "number", "minimum": 0.0 },
+        "blind_spot_gap": { "type": "number" }
+      }
+    },
+    "planning_shortcut": {
+      "type": "object",
+      "required": ["max_nn_dist", "terminal_nn_dist", "shortcut_ratio", "per_step_nn_dist"],
+      "properties": {
+        "max_nn_dist": { "type": "number", "minimum": 0.0 },
+        "terminal_nn_dist": { "type": "number", "minimum": 0.0 },
+        "shortcut_ratio": { "type": "number", "minimum": 0.0 },
+        "per_step_nn_dist": { "type": "array", "items": { "type": "number" } }
+      }
+    },
+    "compute": {
+      "type": "object",
+      "required": ["wall_clock_sec", "gpu_name"],
+      "properties": {
+        "wall_clock_sec": { "type": "number", "minimum": 0.0 },
+        "peak_vram_mb": { "type": "number", "minimum": 0.0 },
+        "param_count": { "type": "integer", "minimum": 0 },
+        "gpu_name": { "type": "string" }
+      }
+    }
+  }
+}

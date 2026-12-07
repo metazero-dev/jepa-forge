@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jepa-forge"
+version = "0.1.0"
+description = "Diagnostics, reproducible experiment ledger, and long-horizon planning research on LeWorldModel and SIGReg."
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+    "numpy>=1.26",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+hf = [
+    "huggingface-hub>=0.25",
+    "safetensors>=0.4",
+]
+lewm = [
+    "stable-worldmodel[train,env]",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jepa_forge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
