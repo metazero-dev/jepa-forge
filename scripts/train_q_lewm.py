@@ -83,7 +83,8 @@ def _load_or_build_latent_cache(
 
     print(
         f"[train_q_lewm] Encoding {len(ep_lens)} contiguous episodes ({len(all_keep_idx)} stride-{frameskip} frames "
-        f"across rows [0, {max_row_needed})) from {h5_path.name}..."
+        f"across rows [0, {max_row_needed})) from {h5_path.name}...",
+        flush=True,
     )
 
     mean_t = torch.tensor(_IMAGENET_MEAN, device=device, dtype=torch.float32).view(1, 3, 1, 1)
@@ -119,7 +120,7 @@ def _load_or_build_latent_cache(
             all_latents.append(emb.detach().float().cpu())
 
         if (slab_end % 80000) < slab_rows or ptr == n_keep:
-            print(f"  encoded {ptr}/{n_keep} stride-{frameskip} frames ({time.perf_counter() - t0:.1f}s)...")
+            print(f"  encoded {ptr}/{n_keep} stride-{frameskip} frames ({time.perf_counter() - t0:.1f}s)...", flush=True)
 
     latents_t = torch.cat(all_latents, dim=0).contiguous()
     assert latents_t.shape[0] == cursor
@@ -131,7 +132,8 @@ def _load_or_build_latent_cache(
     torch.save(payload, cache_path)
     print(
         f"[train_q_lewm] Cached {tuple(latents_t.shape)} across {len(ep_lens)} episodes "
-        f"in {time.perf_counter() - t0:.1f}s -> {cache_path}"
+        f"in {time.perf_counter() - t0:.1f}s -> {cache_path}",
+        flush=True,
     )
     return payload
 
@@ -178,8 +180,16 @@ def main() -> int:
     parser.add_argument("--calib-weight", type=float, default=0.10)
     parser.add_argument("--jitter-std", type=float, default=0.08)
     parser.add_argument("--l2-blend", type=float, default=0.05)
-    parser.add_argument("--mode", choices=["steps", "residual_cq"], default="steps")
+    parser.add_argument("--mode", choices=["steps", "residual_cq", "max_cq"], default="steps")
     parser.add_argument("--cons-weight", type=float, default=2.0)
+    parser.add_argument("--local-ball-radius", type=float, default=0.0)
+    parser.add_argument("--q-weight", type=float, default=1.0)
+    parser.add_argument("--step-feasibility-weight", type=float, default=0.0)
+    parser.add_argument("--symmetrize", action="store_true")
+    parser.add_argument("--no-hard-negatives", action="store_true")
+    parser.add_argument("--use-manifold-energy", action="store_true")
+    parser.add_argument("--energy-weight", type=float, default=1.0)
+    parser.add_argument("--energy-steps", type=int, default=6000)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -218,6 +228,8 @@ def main() -> int:
     val_eps = val_eps[ep_lens[val_eps] >= 4]
 
     is_cq = args.mode == "residual_cq"
+    is_max_cq = args.mode == "max_cq"
+    use_sn = is_cq or is_max_cq
     base_cfg = json.loads((base_ckpt / "config.json").read_text(encoding="utf-8"))
     q_cfg = dict(base_cfg)
     q_cfg["_target_"] = "jepa_forge.models.q_lewm.QLeWM"
@@ -225,10 +237,19 @@ def main() -> int:
     q_cfg["iqe_hidden_dim"] = 384
     q_cfg["iqe_num_components"] = 32
     q_cfg["iqe_group_size"] = 8
-    q_cfg["l2_blend"] = 0.0 if is_cq else float(args.l2_blend)
+    q_cfg["l2_blend"] = 0.0 if use_sn else float(args.l2_blend)
     q_cfg["use_quasimetric"] = True
-    q_cfg["use_spectral_norm"] = is_cq
+    q_cfg["use_spectral_norm"] = use_sn
     q_cfg["residual_l2"] = is_cq
+    q_cfg["combine_mode"] = "max_l2" if is_max_cq else "legacy"
+    q_cfg["local_ball_radius"] = float(args.local_ball_radius)
+    q_cfg["q_weight"] = float(args.q_weight)
+    q_cfg["step_feasibility_weight"] = float(args.step_feasibility_weight)
+    q_cfg["symmetrize_iqe"] = bool(args.symmetrize)
+    q_cfg["use_manifold_energy"] = bool(args.use_manifold_energy)
+    if args.use_manifold_energy:
+        q_cfg["energy_hidden_dim"] = 256
+        q_cfg["energy_weight"] = float(args.energy_weight)
 
     base_model = swm.wm.utils.load_pretrained(base_ckpt.name, cache_dir=str(base_ckpt.parent.parent))
     q_model = QLeWM(
@@ -243,8 +264,16 @@ def main() -> int:
         iqe_group_size=q_cfg["iqe_group_size"],
         l2_blend=q_cfg["l2_blend"],
         use_quasimetric=True,
-        use_spectral_norm=is_cq,
+        use_spectral_norm=use_sn,
         residual_l2=is_cq,
+        local_ball_radius=q_cfg["local_ball_radius"],
+        q_weight=q_cfg["q_weight"],
+        combine_mode=q_cfg["combine_mode"],
+        use_manifold_energy=bool(args.use_manifold_energy),
+        energy_hidden_dim=256,
+        energy_weight=float(args.energy_weight) if args.use_manifold_energy else 0.0,
+        step_feasibility_weight=q_cfg["step_feasibility_weight"],
+        symmetrize_iqe=bool(args.symmetrize),
     ).to(device)
     q_model.requires_grad_(False)
     q_model.q_head.requires_grad_(True)
@@ -252,19 +281,40 @@ def main() -> int:
 
     total_params = sum(p.numel() for p in q_model.parameters())
     head_params = sum(p.numel() for p in q_head.parameters())
+    energy_params = sum(p.numel() for p in q_model.m_head.parameters()) if q_model.m_head is not None else 0
     print(
-        f"[train_q_lewm:{args.mode}] total_params={total_params:,}, q_head_params={head_params:,} "
-        f"({100.0 * head_params / (total_params - head_params):.2f}% overhead)"
+        f"[train_q_lewm:{args.mode}] total_params={total_params:,}, q_head_params={head_params:,}, "
+        f"m_head_params={energy_params:,} ({100.0 * (head_params + energy_params) / (total_params - head_params - energy_params):.2f}% overhead)",
+        flush=True,
     )
 
     cum_raw = torch.zeros(latents.shape[0], device=device, dtype=torch.float32)
     cum_raw[1:] = torch.cumsum(torch.linalg.norm(latents[1:] - latents[:-1], dim=-1), dim=0)
     s1_a, s1_b, _ = _sample_intra_pairs(ep_starts, ep_lens, train_eps, 10000, 1, fixed_k=1)
     mean_step_l2 = float(torch.median(torch.linalg.norm(latents[s1_b] - latents[s1_a], dim=-1)).clamp_min(1e-4).item())
+    if float(args.local_ball_radius) < 0.0:
+        with torch.inference_mode():
+            n_sub = min(4096, len(latents))
+            sub_perm = torch.randperm(
+                len(latents), generator=torch.Generator().manual_seed(args.seed)
+            )[:n_sub]
+            sub = latents[sub_perm.to(device=device)].float()
+            dmat = torch.cdist(sub, sub)
+            dmat.fill_diagonal_(1e6)
+            knn_vals = torch.topk(dmat, k=min(10, n_sub - 1), dim=1, largest=False).values
+            resolved_r_local = float(torch.quantile(knn_vals.reshape(-1), 0.90).item())
+    else:
+        resolved_r_local = float(args.local_ball_radius)
+    q_cfg["local_ball_radius"] = resolved_r_local
+    q_model.local_ball_radius = resolved_r_local
     beta_arc = float(args.beta_push) * mean_step_l2
-    dual_eps = 0.01 if is_cq else float(args.dual_eps)
-    if is_cq:
-        print(f"[train_q_lewm:residual_cq] mean_step_l2={mean_step_l2:.4f}, beta_arc={beta_arc:.3f}, dual_eps={dual_eps}")
+    dual_eps = 0.01 if (use_sn and abs(args.dual_eps - 0.02) < 1e-12) else float(args.dual_eps)
+    if use_sn or float(args.local_ball_radius) != 0.0:
+        print(
+            f"[train_q_lewm:{args.mode}] mean_step_l2={mean_step_l2:.4f}, resolved_r_local={resolved_r_local:.4f}, "
+            f"beta_arc={beta_arc:.3f}, dual_eps={dual_eps}, step_feasibility_weight={q_cfg['step_feasibility_weight']}",
+            flush=True,
+        )
 
     optimizer = torch.optim.AdamW(q_head.parameters(), lr=args.lr, weight_decay=1e-4)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.steps, eta_min=1e-5)
@@ -290,7 +340,47 @@ def main() -> int:
         zr_a, zr_b = latents[ir_a], latents[ir_b]
 
         lam = torch.exp(log_lam).clamp(min=1.0, max=200.0)
-        if is_cq:
+        if is_max_cq:
+            def _q(a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
+                if args.symmetrize:
+                    return 0.5 * (q_head(a, b) + q_head(b, a))
+                return q_head(a, b)
+
+            l2_1 = torch.linalg.norm(z1_b - z1_a, dim=-1)
+            l2_k = torch.linalg.norm(zk_b - zk_a, dim=-1)
+            arc_k = cum_raw[ik_b] - cum_raw[ik_a]
+
+            q_1 = _q(z1_a, z1_b)
+            q_k = _q(zk_a, zk_b)
+            l_bound_1 = (F.relu(q_1 - l2_1) / mean_step_l2).pow(2).mean()
+            l_bound_k = (F.relu(q_k - arc_k) / mean_step_l2).pow(2).mean()
+
+            q_rand = _q(zr_a, zr_b)
+            if args.no_hard_negatives:
+                l_push = torch.exp(-q_rand / beta_arc).mean()
+            else:
+                n_hard = bs // 4
+                pdist = torch.cdist(zr_a[:n_hard].float(), zr_b.float())
+                pdist.masked_fill_(pdist < 1e-3, 1e6)
+                hard_idx = pdist.argmin(dim=1)
+                q_hard = _q(zr_a[:n_hard], zr_b[hard_idx])
+                q_rev = _q(zk_b, zk_a)
+                l_push = (
+                    0.50 * torch.exp(-q_rand / beta_arc).mean()
+                    + 0.25 * torch.exp(-q_hard / beta_arc).mean()
+                    + 0.25 * torch.exp(-q_rev / beta_arc).mean()
+                )
+
+            sigma = torch.empty((bs, 1), device=device).uniform_(0.15, 1.5)
+            zk_a_noisy = zk_a + sigma * torch.randn_like(zk_a)
+            d_k = torch.maximum(l2_k, q_k)
+            d_noisy = torch.maximum(
+                torch.linalg.norm(zk_b - zk_a_noisy, dim=-1), _q(zk_a_noisy, zk_b)
+            )
+            l_cons = (F.relu(d_k.detach() - d_noisy) / mean_step_l2).pow(2).mean()
+
+            loss = l_push + lam * ((l_bound_1 + 0.25 * l_bound_k) - dual_eps) + args.cons_weight * l_cons
+        elif is_cq:
             l2_1 = torch.linalg.norm(z1_b - z1_a, dim=-1)
             l2_k = torch.linalg.norm(zk_b - zk_a, dim=-1)
             l2_r = torch.linalg.norm(zr_b - zr_a, dim=-1)
@@ -360,21 +450,24 @@ def main() -> int:
                 vl2 = torch.linalg.norm(latents[vi_b] - latents[vi_a], dim=-1).cpu().numpy()
                 vk_np = vk.cpu().numpy()
                 rho = float(st.spearmanr(vd_fwd, vk_np).statistic)
+                rho_q = float(st.spearmanr(vq_fwd, vk_np).statistic)
                 v1_a, v1_b, _ = _sample_intra_pairs(ep_starts, ep_lens, val_eps, 1024, 1, fixed_k=1)
                 vq1 = q_head(latents[v1_a], latents[v1_b]).cpu().numpy()
                 vr_a = torch.randint(0, n_total_frames, (1024,), device=device)
                 vr_b = torch.randint(0, n_total_frames, (1024,), device=device)
                 vdr = q_model.distance(latents[vr_a], latents[vr_b]).cpu().numpy()
                 detour_ratio = float(np.median(vq_fwd / np.clip(vl2, 1e-4, None)))
+                q_gt_l2_frac = float((vq_fwd > vl2).mean())
             q_head.train()
             print(
                 f"  [step {step:5d}/{args.steps}] lam={float(lam.item()):.1f} "
                 f"q1_mean={vq1.mean():.3f} d_rand_med={np.median(vdr):.2f} "
-                f"detour/l2={detour_ratio:.3f} Spearman(d,dt)={rho:.4f} "
-                f"asym_rev/fwd={np.median(vd_rev / np.clip(vd_fwd, 1e-3, None)):.3f}"
+                f"detour/l2={detour_ratio:.3f} q>l2={q_gt_l2_frac:.3f} Spearman(d,dt)={rho:.4f} Spearman(q,dt)={rho_q:.4f} "
+                f"asym_rev/fwd={np.median(vd_rev / np.clip(vd_fwd, 1e-3, None)):.3f}",
+                flush=True,
             )
 
-    if is_cq:
+    if use_sn:
         q_head.eval()
         with torch.inference_mode():
             long_val = val_eps[ep_lens[val_eps] >= 12][:10]
@@ -382,18 +475,100 @@ def main() -> int:
                 z0s = latents[ep_starts[long_val]]
                 zgs = latents[ep_starts[long_val] + 10]
                 base_d = q_model.distance(z0s, zgs).cpu().numpy()
-                print("[train_q_lewm:residual_cq] Adversarial Perturbation Robustness Check (10 val eps, 1000 samples each):")
+                print(
+                    f"[train_q_lewm:{args.mode}] Adversarial Perturbation Robustness Check (10 val eps, 1000 samples each):",
+                    flush=True,
+                )
                 for ns in (0.0, 0.5, 1.0, 2.0):
                     ratios = []
                     for bi in range(len(long_val)):
                         zc = z0s[bi : bi + 1] + ns * torch.randn(1000, z0s.shape[1], device=device)
                         dc = q_model.distance(zc, zgs[bi : bi + 1].expand(1000, -1)).min().item()
                         ratios.append(dc / max(float(base_d[bi]), 1e-6))
-                    print(f"  noise={ns:.1f}: min_ratio={min(ratios):.4f}, median_ratio={np.median(ratios):.4f}")
+                    print(f"  noise={ns:.1f}: min_ratio={min(ratios):.4f}, median_ratio={np.median(ratios):.4f}", flush=True)
+
+    if args.use_manifold_energy and q_model.m_head is not None:
+        q_head.requires_grad_(False)
+        q_head.eval()
+        m_head = q_model.m_head
+        m_head.requires_grad_(True)
+        m_head.train()
+
+        ref_perm = torch.randperm(n_total_frames, generator=torch.Generator().manual_seed(args.seed))[:8192]
+        ref_bank = latents[ref_perm.to(device=device)].float()
+
+        with torch.inference_mode():
+            r_probe = latents[torch.randint(0, n_total_frames, (2048,), device=device)].float()
+            d_probe = torch.cdist(r_probe, ref_bank)
+            d_probe.masked_fill_(d_probe < 1e-3, 1e6)
+            r0_med = float(torch.median(d_probe.min(dim=1).values).item())
+
+        print(f"[train_q_lewm:m_head] ref_bank={tuple(ref_bank.shape)}, r0_med={r0_med:.4f}", flush=True)
+        m_opt = torch.optim.AdamW(m_head.parameters(), lr=1e-3, weight_decay=1e-4)
+        m_sched = torch.optim.lr_scheduler.CosineAnnealingLR(m_opt, T_max=args.energy_steps, eta_min=1e-5)
+
+        m_bs = 1024
+        n_on = 340
+        n_noise = 342
+        n_interp = m_bs - n_on - n_noise
+        for estep in range(1, args.energy_steps + 1):
+            idx_on = torch.randint(0, n_total_frames, (n_on,), device=device)
+            z_on = latents[idx_on].float()
+
+            idx_ns = torch.randint(0, n_total_frames, (n_noise,), device=device)
+            sig = torch.empty((n_noise, 1), device=device).uniform_(0.15, 2.5)
+            z_noise = latents[idx_ns].float() + sig * torch.randn_like(latents[idx_ns].float())
+
+            idx_ia = torch.randint(0, n_total_frames, (n_interp,), device=device)
+            idx_ib = torch.randint(0, n_total_frames, (n_interp,), device=device)
+            t_mix = torch.empty((n_interp, 1), device=device).uniform_(0.15, 0.85)
+            z_interp = (1.0 - t_mix) * latents[idx_ia].float() + t_mix * latents[idx_ib].float()
+
+            z_mix = torch.cat([z_on, z_noise, z_interp], dim=0)
+            with torch.no_grad():
+                d_all = torch.cdist(z_mix, ref_bank)
+                d_all[:n_on].masked_fill_(d_all[:n_on] < 1e-3, 1e6)
+                d_nn = d_all.min(dim=1).values
+                target = F.relu(d_nn - r0_med).clone()
+
+            pred_e = m_head(z_mix)
+            m_loss = F.smooth_l1_loss(pred_e, target)
+            m_opt.zero_grad(set_to_none=True)
+            m_loss.backward()
+            torch.nn.utils.clip_grad_norm_(m_head.parameters(), max_norm=5.0)
+            m_opt.step()
+            m_sched.step()
+
+            if estep % 2000 == 0 or estep == args.energy_steps:
+                m_head.eval()
+                with torch.inference_mode():
+                    vi = ep_starts[val_eps]
+                    v_on = latents[vi[torch.randint(0, len(vi), (682,), device=device)]].float()
+                    v_ns = v_on + torch.empty((682, 1), device=device).uniform_(0.15, 2.5) * torch.randn_like(v_on)
+                    va = latents[torch.randint(0, n_total_frames, (684,), device=device)].float()
+                    vb = latents[torch.randint(0, n_total_frames, (684,), device=device)].float()
+                    vt = torch.empty((684, 1), device=device).uniform_(0.15, 0.85)
+                    v_interp = (1.0 - vt) * va + vt * vb
+                    v_batch = torch.cat([v_on, v_ns, v_interp], dim=0)
+                    dv = torch.cdist(v_batch, ref_bank)
+                    dv[:682].masked_fill_(dv[:682] < 1e-3, 1e6)
+                    v_tgt = F.relu(dv.min(dim=1).values - r0_med)
+                    v_pred = m_head(v_batch)
+                    e_rho = float(st.spearmanr(v_pred.cpu().numpy(), v_tgt.cpu().numpy()).statistic)
+                    e_on_med = float(v_pred[:682].median().item())
+                    e_ns_med = float(v_pred[682:1364].median().item())
+                    e_mix_med = float(v_pred[1364:].median().item())
+                m_head.train()
+                print(
+                    f"  [m_head {estep:4d}/{args.energy_steps}] loss={float(m_loss.item()):.4f} "
+                    f"e_on_med={e_on_med:.3f} e_noise_med={e_ns_med:.3f} e_mix_med={e_mix_med:.3f} "
+                    f"Spearman(m_head,tgt)={e_rho:.4f}",
+                    flush=True,
+                )
 
     (out_dir / "config.json").write_text(json.dumps(q_cfg, indent=4) + "\n", encoding="utf-8")
     torch.save(q_model.state_dict(), out_dir / "weights.pt")
-    print(f"[train_q_lewm] Saved Q-LeWM checkpoint to {out_dir} in {time.perf_counter() - t_start:.1f}s")
+    print(f"[train_q_lewm] Saved Q-LeWM checkpoint to {out_dir} in {time.perf_counter() - t_start:.1f}s", flush=True)
     return 0
 
 

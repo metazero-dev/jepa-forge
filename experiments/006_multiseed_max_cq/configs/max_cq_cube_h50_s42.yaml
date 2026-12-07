@@ -1,0 +1,60 @@
+task: eval_benchmark
+exp_id: exp006_max_cq_cube_h50_s42
+env: OGBench-Cube
+seed: 42
+checkpoint_dir: checkpoints/exp006_max_cq_cube_s42
+data_dir: data
+dataset_name: ogbench/cube_single_expert
+output_dir: outputs/exp006_multiseed/max_cq_cube_h50_s42
+require_clean_git: true
+dataset:
+  keys_to_cache:
+  - action
+world:
+  env_name: swm/OGBCube-v0
+  max_episode_steps: 200
+  env_type: single
+  ob_type: states
+  multiview: false
+  width: 224
+  height: 224
+  visualize_info: false
+  terminate_at_goal: true
+eval:
+  mode: dataset
+  num_eval: 50
+  goal_offset_steps: 50
+  eval_budget: 100
+  img_size: 224
+  num_support_frames: 2048
+  num_rollout_seqs: 64
+  knn_k: 5
+  num_random_slices: 64
+  top_k_slices: 4
+  callables:
+  - method: set_state
+    args:
+      qpos:
+        value: qpos
+      qvel:
+        value: qvel
+  - method: set_target_pos
+    args:
+      cube_id:
+        value: 0
+        in_dataset: false
+      target_pos:
+        value: goal_privileged_block_0_pos
+      target_quat:
+        value: goal_privileged_block_0_quat
+plan_config:
+  horizon: 5
+  receding_horizon: 5
+  action_block: 5
+solver:
+  batch_size: 1
+  num_samples: 300
+  var_scale: 1.0
+  n_steps: 30
+  topk: 30
+  device: cuda
