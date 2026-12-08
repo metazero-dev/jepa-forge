@@ -1,11 +1,11 @@
 # jepa-forge — `Max-CQ-LeWM`
 
 **Author:** [`metazero-dev`](https://github.com/metazero-dev) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Links:** [GitHub Repository](https://github.com/metazero-dev/jepa-forge) · [HF Model Weights](https://huggingface.co/metazero/max-cq-lewm) · [HF Evaluation Dataset](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Interactive Gradio Space](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [Technical Paper](paper/q_lewm.md)
+**Links:** [GitHub Repository](https://github.com/metazero-dev/jepa-forge) · [HF Model Weights](https://huggingface.co/metazero/max-cq-lewm) · [HF Evaluation Dataset](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper](paper/q_lewm.md)
 
 Open-source research repository diagnosing and solving the **Folding–Asymmetry–OOD Trilemma** in pixel-based **LeWorldModel (`lucas-maes/le-wm`)** across `TwoRoom`, `Push-T`, and `OGBench-Cube`.
 
-**`Max-CQ-LeWM`** attaches a lightweight (`+371,842` params, `+2.06%`) spectral-normalized quasimetric planning head ($q_\psi^{\mathrm{SN\text{-}IQE}}$) with graph-free empirical local-ball gating ($r_{\mathrm{knn90}}$) and off-manifold conservative regularization ($\mathcal{L}_{\mathrm{cons}}$) directly over **frozen** `LeWM` representations (zero state, proprioception, or reward access; zero test-time graph).
+**`Max-CQ-LeWM`** attaches a lightweight (`+371,842` params, `+2.06%`) spectral-normalized quasimetric planning head (SN-IQE head `q_ψ`) with graph-free empirical local-ball gating (`r_knn90`) and off-manifold conservative regularization (`L_cons`) directly over **frozen** `LeWM` representations (zero state, proprioception, or reward access; zero test-time graph).
 
 ## Headline 3-Seed Benchmark (`seeds = 42, 43, 44`, `mean ± std`)
 
@@ -21,7 +21,7 @@ Open-source research repository diagnosing and solving the **Folding–Asymmetry
 | **7-Split Macro Mean** | `0.615` | `0.782` | **`0.789`** (`+17.3 pp` vs L2) | — |
 | **4 Hard Splits\* Mean** | `0.468` | `0.702` | **`0.718`** (**wins 4/4**) | — |
 
-- **$O(1)$ Test-Time Scaling (`M = 65,536`):** `Max-CQ-LeWM` runs in constant **`0.654 ms`** (`1.42 MB` state) vs `NGC` `4.22 ms` cached (`6.45×` slower) and `140.26 ms` cold Dijkstra (`214×` slower, `57.33 MB`).
+- **`O(1)` Test-Time Scaling (`M = 65,536`):** `Max-CQ-LeWM` runs in constant **`0.654 ms`** (`1.42 MB` state) vs `NGC` `4.22 ms` cached (`6.45×` slower) and `140.26 ms` cold Dijkstra (`214×` slower, `57.33 MB`).
 - **Full Technical Report & Figures:** [paper/q_lewm.md](paper/q_lewm.md) and [paper/figs/](paper/figs/).
 - **Documented Negative Results Preserved:** Discrete directed graphs (`Exp 003`: shattered into 3,374 SCCs, `0.52`), unconstrained IQE (`Exp 004`: CEM exploitation, `0.28`), `5%`-capped additive CQ (`Exp 004b`: `0.60`), auxiliary `m_head` (`Exp 004d`: `0.62`), and autoregressive predictor smoothing (`Exp 005/005b`: `-30.7%` rollout MSE yet `-14 pp` `Push-T h=50` CEM paradox).
 
@@ -46,7 +46,6 @@ MPLCONFIGDIR=/tmp/matplotlib uv run python scripts/generate_paper_figures.py
 - `release/weights/` — 9 exported `q_head.safetensors` heads (`TwoRoom`, `Push-T`, `OGBench-Cube`, seeds `42, 43, 44`).
 - `release/dataset/` — `eval_runs.parquet` / `eval_runs.jsonl` (`86` clean-git runs), `summary.json`, `scaling_benchmark.json`, `perturbation_audit.json`.
 - `release/model_card/README.md` — Hugging Face Model Card.
-- `release/space/` — Self-contained Gradio Space demo (`app.py`, `requirements.txt`, `assets/`).
 
 ## License
 

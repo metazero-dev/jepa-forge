@@ -127,7 +127,7 @@ def stage_weights(git_sha: str) -> list[dict]:
         "",
         "> **Note:** `*.safetensors` binaries are ignored by git (`.gitignore`) and staged locally here for Hugging Face Hub / GitHub Release asset upload.",
         "",
-        "| Checkpoint | Env | Seed | $r_{\\mathrm{knn90}}$ | Trainable Params | StateDict Scalars | File Size | Reload Max Diff |",
+        "| Checkpoint | Env | Seed | `r_knn90` | Trainable Params | StateDict Scalars | File Size | Reload Max Diff |",
         "|---|---|---|---|---|---|---|---|",
     ]
     for item in exported:
@@ -249,7 +249,7 @@ pretty_name: Max-CQ-LeWM Multi-Seed Evaluation Ledger
 # Max-CQ-LeWM Evaluation Dataset (`jepa-forge`)
 
 **Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Related:** [Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) · [Interactive Space (`metazero/max-cq-lewm-demo`)](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge)
+**Related:** [Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) · [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge)
 
 Consolidated clean-git evaluation ledger containing all **{len(rows)}** validated benchmark runs (`dirty: false`) across `TwoRoom`, `Push-T`, and `OGBench-Cube`:
 - `71` clean-git Phase 3 multi-seed & OFAT ablation runs (`seeds = 42, 43, 44`),
@@ -327,9 +327,9 @@ datasets:
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning Heads for LeWorldModel
 
 **Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Interactive Space (`metazero/max-cq-lewm-demo`)](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
+**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
 
-**Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head ($q_\\psi^{{\\mathrm{{SN\\text{{-}}IQE}}}}$) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and $k$-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
+**Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head (SN-IQE head `q_ψ`) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and k-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
 
 ![Compute-Matched Multi-Seed Planning Benchmark](figs/fig1_main_benchmark.png)
 
@@ -343,17 +343,17 @@ datasets:
 
 \\*Hard splits: `TwoRoom h=50`, `TwoRoom OOD`, `Push-T h=50`, `OGBench-Cube h=50`.
 
-## 2. Criterion Scaling ($O(1)$ vs $O(M)$ on RTX 5060 Ti, `B=1, S=300, T=5`)
+## 2. Criterion Scaling (`O(1)` vs `O(M)` on RTX 5060 Ti, `B=1, S=300, T=5`)
 
 - **`LeWM-L2`:** `{scaling['lewm_l2']['median_ms']:.3f} ms`, `0.000 MB`.
 - **`Max-CQ-LeWM`:** **`{cq_ms:.3f} ms` constant**, **`{cq_mb:.2f} MB` constant** (independent of dataset size).
-- **`NGC` ($M = 65{{,}}536$):** `{m65['cached_median_ms']:.2f} ms` cached (**`{m65['cached_median_ms']/cq_ms:.1f}×` slower**), **`{m65['cold_dijkstra_median_ms']:.2f} ms` cold Dijkstra (`{m65['cold_dijkstra_median_ms']/cq_ms:.0f}×` slower)**, **`{m65['extra_state_mb']:.2f} MB` (`{m65['extra_state_mb']/cq_mb:.1f}×` RAM)**.
+- **`NGC` (`M = 65,536`):** `{m65['cached_median_ms']:.2f} ms` cached (**`{m65['cached_median_ms']/cq_ms:.1f}×` slower**), **`{m65['cold_dijkstra_median_ms']:.2f} ms` cold Dijkstra (`{m65['cold_dijkstra_median_ms']/cq_ms:.0f}×` slower)**, **`{m65['extra_state_mb']:.2f} MB` (`{m65['extra_state_mb']/cq_mb:.1f}×` RAM)**.
 
 ![Criterion Latency and Memory Scaling](figs/fig3_criterion_scaling.png)
 
 ## 3. OFAT Ablations & Off-Manifold Robustness (`Push-T h=50`, 3 seeds)
 
-| Variant | `Push-T h=50` | `asym_q` (rev/fwd) | $\\sigma=0.5$ `d_min_ratio` (`frac<0.95`) |
+| Variant | `Push-T h=50` | `asym_q` (rev/fwd) | σ = 0.5 `d_min_ratio` (`frac<0.95`) |
 |---|---|---|---|
 | **Full `Max-CQ-LeWM`** | `{mb['pusht_h50']['max_cq']['success_rate_mean']:.3f} ± {mb['pusht_h50']['max_cq']['success_rate_std']:.3f}` | `{groups['max_cq_pusht']['asym_q_rev_over_fwd_median_mean']:.3f} ± {groups['max_cq_pusht']['asym_q_rev_over_fwd_median_std']:.3f}` | `{groups['max_cq_pusht']['perturbation']['sigma_0.5']['d_min_ratio_mean']:.3f}` (`{groups['max_cq_pusht']['perturbation']['sigma_0.5']['d_frac_below_095_mean']:.3f}`) |
 | `ablat_sym` (`--symmetrize`) | `{ofat['ablat_sym_pusht_h50']['success_rate_mean']:.3f} ± {ofat['ablat_sym_pusht_h50']['success_rate_std']:.3f}` | `{groups['ablat_sym_pusht']['asym_q_rev_over_fwd_median_mean']:.3f}` | `{groups['ablat_sym_pusht']['perturbation']['sigma_0.5']['d_min_ratio_mean']:.3f}` (`{groups['ablat_sym_pusht']['perturbation']['sigma_0.5']['d_frac_below_095_mean']:.3f}`) |
@@ -361,7 +361,7 @@ datasets:
 | `ablat_nolb` (`r_local = 0.0`) | `{ofat['ablat_nolb_pusht_h50']['success_rate_mean']:.3f} ± {ofat['ablat_nolb_pusht_h50']['success_rate_std']:.3f}` | — | — |
 | `ablat_nocons` (`w_cons = 0.0`) | `{ofat['ablat_nocons_pusht_h50']['success_rate_mean']:.3f} ± {ofat['ablat_nocons_pusht_h50']['success_rate_std']:.3f}` | `{groups['ablat_nocons_pusht']['asym_q_rev_over_fwd_median_mean']:.3f}` | **`{groups['ablat_nocons_pusht']['perturbation']['sigma_0.5']['d_min_ratio_mean']:.3f}`** (**`{groups['ablat_nocons_pusht']['perturbation']['sigma_0.5']['d_frac_below_095_mean']:.3f}`**) |
 
-> **Honest Mechanistic Takeaway:** On 5-step receding-horizon Push-T CEM, `ablat_sym` (`0.627`) performs within noise of Full `Max-CQ` (`0.613`). Thus, the dominant causal drivers are spectral-normalized triangle-inequality metric unfolding (`max(L2, q)`), $r_{{\\mathrm{{knn90}}}}$ local-ball preservation, and $\\mathcal{{L}}_{{\\mathrm{{cons}}}}$ off-manifold monotonicity regularization.
+> **Honest Mechanistic Takeaway:** On 5-step receding-horizon Push-T CEM, `ablat_sym` (`0.627`) performs within noise of Full `Max-CQ` (`0.613`). Thus, the dominant causal drivers are spectral-normalized triangle-inequality metric unfolding (`max(L2, q)`), `r_knn90` local-ball preservation, and `L_cons` off-manifold monotonicity regularization.
 
 ## 4. Quickstart (`metazero/max-cq-lewm`)
 
@@ -427,24 +427,12 @@ q_head.load_state_dict({{k.removeprefix("q_head."): v for k, v in sd.items()}}, 
     (mc_dir / "README.md").write_text(card, encoding="utf-8")
 
 
-def stage_space_assets() -> None:
-    space_assets = RELEASE_DIR / "space/assets"
-    space_figs = RELEASE_DIR / "space/figs"
-    space_assets.mkdir(parents=True, exist_ok=True)
-    space_figs.mkdir(parents=True, exist_ok=True)
-    for fname in ("summary.json", "scaling_benchmark.json", "perturbation_audit.json"):
-        shutil.copy2(REPO_ROOT / "experiments/006_multiseed_max_cq" / fname, space_assets / fname)
-    for fig in sorted((REPO_ROOT / "paper/figs").glob("fig*.png")):
-        shutil.copy2(fig, space_figs / fig.name)
-
-
 def main() -> int:
     git_sha = _git_head_sha()
     exported = stage_weights(git_sha)
     n_rows = stage_dataset()
     stage_model_card(exported)
-    stage_space_assets()
-    print(f"Staged {len(exported)} safetensors checkpoints (0.0 reload diff), {n_rows} dataset rows, model card, and space assets.")
+    print(f"Staged {len(exported)} safetensors checkpoints (0.0 reload diff), {n_rows} dataset rows, and model card.")
     return 0
 
 

@@ -15,9 +15,9 @@ datasets:
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning Heads for LeWorldModel
 
 **Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Interactive Space (`metazero/max-cq-lewm-demo`)](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
+**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
 
-**Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head ($q_\psi^{\mathrm{SN\text{-}IQE}}$) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and $k$-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
+**Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head (SN-IQE head `q_ψ`) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and k-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
 
 ![Compute-Matched Multi-Seed Planning Benchmark](figs/fig1_main_benchmark.png)
 
@@ -37,17 +37,17 @@ datasets:
 
 \*Hard splits: `TwoRoom h=50`, `TwoRoom OOD`, `Push-T h=50`, `OGBench-Cube h=50`.
 
-## 2. Criterion Scaling ($O(1)$ vs $O(M)$ on RTX 5060 Ti, `B=1, S=300, T=5`)
+## 2. Criterion Scaling (`O(1)` vs `O(M)` on RTX 5060 Ti, `B=1, S=300, T=5`)
 
 - **`LeWM-L2`:** `0.024 ms`, `0.000 MB`.
 - **`Max-CQ-LeWM`:** **`0.654 ms` constant**, **`1.42 MB` constant** (independent of dataset size).
-- **`NGC` ($M = 65{,}536$):** `4.22 ms` cached (**`6.5×` slower**), **`140.26 ms` cold Dijkstra (`214×` slower)**, **`57.33 MB` (`40.4×` RAM)**.
+- **`NGC` (`M = 65,536`):** `4.22 ms` cached (**`6.5×` slower**), **`140.26 ms` cold Dijkstra (`214×` slower)**, **`57.33 MB` (`40.4×` RAM)**.
 
 ![Criterion Latency and Memory Scaling](figs/fig3_criterion_scaling.png)
 
 ## 3. OFAT Ablations & Off-Manifold Robustness (`Push-T h=50`, 3 seeds)
 
-| Variant | `Push-T h=50` | `asym_q` (rev/fwd) | $\sigma=0.5$ `d_min_ratio` (`frac<0.95`) |
+| Variant | `Push-T h=50` | `asym_q` (rev/fwd) | σ = 0.5 `d_min_ratio` (`frac<0.95`) |
 |---|---|---|---|
 | **Full `Max-CQ-LeWM`** | `0.613 ± 0.068` | `1.968 ± 0.029` | `0.912` (`0.010`) |
 | `ablat_sym` (`--symmetrize`) | `0.627 ± 0.050` | `1.000` | `0.828` (`0.157`) |
@@ -55,7 +55,7 @@ datasets:
 | `ablat_nolb` (`r_local = 0.0`) | `0.600 ± 0.043` | — | — |
 | `ablat_nocons` (`w_cons = 0.0`) | `0.593 ± 0.052` | `2.071` | **`0.539`** (**`0.823`**) |
 
-> **Honest Mechanistic Takeaway:** On 5-step receding-horizon Push-T CEM, `ablat_sym` (`0.627`) performs within noise of Full `Max-CQ` (`0.613`). Thus, the dominant causal drivers are spectral-normalized triangle-inequality metric unfolding (`max(L2, q)`), $r_{\mathrm{knn90}}$ local-ball preservation, and $\mathcal{L}_{\mathrm{cons}}$ off-manifold monotonicity regularization.
+> **Honest Mechanistic Takeaway:** On 5-step receding-horizon Push-T CEM, `ablat_sym` (`0.627`) performs within noise of Full `Max-CQ` (`0.613`). Thus, the dominant causal drivers are spectral-normalized triangle-inequality metric unfolding (`max(L2, q)`), `r_knn90` local-ball preservation, and `L_cons` off-manifold monotonicity regularization.
 
 ## 4. Quickstart (`metazero/max-cq-lewm`)
 

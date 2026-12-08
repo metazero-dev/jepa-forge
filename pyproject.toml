@@ -42,7 +42,6 @@ Homepage = "https://github.com/metazero-dev/jepa-forge"
 Repository = "https://github.com/metazero-dev/jepa-forge"
 Model = "https://huggingface.co/metazero/max-cq-lewm"
 Dataset = "https://huggingface.co/datasets/metazero/max-cq-lewm-eval"
-Space = "https://huggingface.co/spaces/metazero/max-cq-lewm-demo"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

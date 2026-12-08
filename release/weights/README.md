@@ -7,7 +7,7 @@ Each directory contains a lightweight (`+371,842` parameters, `~1.43 MB` file) `
 
 > **Note:** `*.safetensors` binaries are ignored by git (`.gitignore`) and staged locally here for Hugging Face Hub / GitHub Release asset upload.
 
-| Checkpoint | Env | Seed | $r_{\mathrm{knn90}}$ | Trainable Params | StateDict Scalars | File Size | Reload Max Diff |
+| Checkpoint | Env | Seed | `r_knn90` | Trainable Params | StateDict Scalars | File Size | Reload Max Diff |
 |---|---|---|---|---|---|---|---|
 | `max-cq-lewm-tworoom-s42` | `TwoRoom` | `42` | `7.5429` | `371,842` | `374,274` | `1.43 MB` | `0.0` |
 | `max-cq-lewm-tworoom-s43` | `TwoRoom` | `43` | `7.4817` | `371,842` | `374,274` | `1.43 MB` | `0.0` |
