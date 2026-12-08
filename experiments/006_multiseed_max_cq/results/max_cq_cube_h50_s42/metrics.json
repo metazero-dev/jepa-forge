@@ -1,0 +1,150 @@
+{
+  "schema_version": "0.1.0",
+  "exp_id": "exp006_max_cq_cube_h50_s42",
+  "timestamp_utc": "2026-12-08T00:50:07.231328+00:00",
+  "git": {
+    "commit_sha": "841a38ea8528a5292d827a5c57da5231805d9799",
+    "dirty": false,
+    "branch": "main"
+  },
+  "config_hash": "93fcd63791ad",
+  "config": {
+    "task": "eval_benchmark",
+    "exp_id": "exp006_max_cq_cube_h50_s42",
+    "env": "OGBench-Cube",
+    "seed": 42,
+    "checkpoint_dir": "checkpoints/exp006_max_cq_cube_s42",
+    "data_dir": "data",
+    "dataset_name": "ogbench/cube_single_expert",
+    "output_dir": "outputs/exp006_multiseed/max_cq_cube_h50_s42",
+    "require_clean_git": true,
+    "dataset": {
+      "keys_to_cache": [
+        "action"
+      ]
+    },
+    "world": {
+      "env_name": "swm/OGBCube-v0",
+      "max_episode_steps": 200,
+      "env_type": "single",
+      "ob_type": "states",
+      "multiview": false,
+      "width": 224,
+      "height": 224,
+      "visualize_info": false,
+      "terminate_at_goal": true
+    },
+    "eval": {
+      "mode": "dataset",
+      "num_eval": 50,
+      "goal_offset_steps": 50,
+      "eval_budget": 100,
+      "img_size": 224,
+      "num_support_frames": 2048,
+      "num_rollout_seqs": 64,
+      "knn_k": 5,
+      "num_random_slices": 64,
+      "top_k_slices": 4,
+      "callables": [
+        {
+          "method": "set_state",
+          "args": {
+            "qpos": {
+              "value": "qpos"
+            },
+            "qvel": {
+              "value": "qvel"
+            }
+          }
+        },
+        {
+          "method": "set_target_pos",
+          "args": {
+            "cube_id": {
+              "value": 0,
+              "in_dataset": false
+            },
+            "target_pos": {
+              "value": "goal_privileged_block_0_pos"
+            },
+            "target_quat": {
+              "value": "goal_privileged_block_0_quat"
+            }
+          }
+        }
+      ]
+    },
+    "plan_config": {
+      "horizon": 5,
+      "receding_horizon": 5,
+      "action_block": 5
+    },
+    "solver": {
+      "batch_size": 1,
+      "num_samples": 300,
+      "var_scale": 1.0,
+      "n_steps": 30,
+      "topk": 30,
+      "device": "cuda"
+    }
+  },
+  "seed": 42,
+  "wall_clock_sec": 197.76663346200075,
+  "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+  "metrics": {
+    "env": "OGBench-Cube",
+    "seed": 42,
+    "success_rate": 0.66,
+    "rollout_drift": {
+      "per_step_mse": [
+        0.0038946533877114602,
+        0.008290586073055342,
+        0.01590078545433783,
+        0.024216752566076735,
+        0.0334558351826883
+      ],
+      "per_step_cosine": [
+        0.997993647868887,
+        0.9957468751975326,
+        0.9918633673806567,
+        0.9878418771752933,
+        0.983329368379842
+      ],
+      "mean_mse": 0.017151722532773934,
+      "terminal_mse": 0.0334558351826883,
+      "drift_ratio": 8.590195802340013
+    },
+    "latent_diagnostics": {
+      "effective_rank": 125.2002588506629,
+      "rank_ratio": 0.6520846815138693,
+      "std_mean": 1.006462430465089,
+      "std_min": 0.8674497274637842,
+      "std_max": 1.1370155535964028,
+      "off_diag_cov_norm": 13.535746031524477,
+      "random_mean": 0.0031867879598567227,
+      "random_max": 0.017728588189599513,
+      "principal_max": 0.08884492899159757,
+      "minor_max": 0.4085140696371069,
+      "blind_spot_gap": 0.4053272816772502
+    },
+    "planning_shortcut": {
+      "max_nn_dist": 9.988124099450427,
+      "terminal_nn_dist": 8.451942330665801,
+      "shortcut_ratio": 1.1767546148247785,
+      "per_step_nn_dist": [
+        8.49633668789248,
+        8.684570422407692,
+        8.922954157927252,
+        8.59804170457269,
+        8.300320141345944,
+        8.451942330665801
+      ]
+    },
+    "compute": {
+      "wall_clock_sec": 197.76663346200075,
+      "peak_vram_mb": 1796.829184,
+      "param_count": 18406470,
+      "gpu_name": "NVIDIA GeForce RTX 5060 Ti"
+    }
+  }
+}

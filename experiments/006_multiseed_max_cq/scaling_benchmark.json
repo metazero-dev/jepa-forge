@@ -1,0 +1,47 @@
+{
+  "gpu_name": "NVIDIA GeForce RTX 5060 Ti",
+  "shape": {
+    "B": 1,
+    "S": 300,
+    "T": 5,
+    "D": 192
+  },
+  "lewm_l2": {
+    "median_ms": 0.024425498850177974,
+    "extra_state_mb": 0.0
+  },
+  "max_cq_lewm": {
+    "median_ms": 0.6539715031976812,
+    "extra_state_mb": 1.4184646606445312
+  },
+  "ngc_scaling": [
+    {
+      "bank_size": 1024,
+      "nnz": 12074,
+      "cached_median_ms": 0.17981749988393858,
+      "cold_dijkstra_median_ms": 1.8416539969621226,
+      "extra_state_mb": 0.8959922790527344
+    },
+    {
+      "bank_size": 4096,
+      "nnz": 48006,
+      "cached_median_ms": 0.44641050408245064,
+      "cold_dijkstra_median_ms": 6.567835996975191,
+      "extra_state_mb": 3.580638885498047
+    },
+    {
+      "bank_size": 16384,
+      "nnz": 192790,
+      "cached_median_ms": 0.7886124985816423,
+      "cold_dijkstra_median_ms": 28.930048996699043,
+      "extra_state_mb": 14.331310272216797
+    },
+    {
+      "bank_size": 65536,
+      "nnz": 771206,
+      "cached_median_ms": 4.219273498165421,
+      "cold_dijkstra_median_ms": 140.2632219978841,
+      "extra_state_mb": 57.32575607299805
+    }
+  ]
+}
