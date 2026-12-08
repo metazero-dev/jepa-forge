@@ -1,6 +1,6 @@
 # Exp 004c: Exact-Quasimetric Conservative Max-CQ-LeWM (`Max-CQ-LeWM`)
 
-**Status:** `PENDING_SCREEN`  
+**Status:** `PROMOTED -> Exp 006 (Multi-Seed Verification)`  
 **Date:** 2026-12-07  
 **Track:** Track B (Solving the Folding–Asymmetry–OOD Trilemma without Graphs)
 

@@ -1,6 +1,6 @@
 # Exp 006: Compute-Matched Multi-Seed Verification & OFAT Ablations (`Max-CQ-LeWM`)
 
-**Status:** `IN_PROGRESS` (`require_clean_git: true`, `dirty: false`)  
+**Status:** `COMPLETED` (`require_clean_git: true`, `84 validated runs`, `dirty: false`)  
 **Date:** 2026-12-07  
 **Track:** Track B (`ablation-evolve`)
 
