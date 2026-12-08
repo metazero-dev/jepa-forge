@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Max-CQ-LeWM Explorer — metazero</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --panel-2: #192340;
+      --border: #26345d;
+      --text: #eef2ff;
+      --muted: #9aa8cc;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --slate: #64748b;
+      --green: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 24px 18px 48px; }
+    header {
+      background: linear-gradient(135deg, #171f3b, #11182c);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0 0 8px; font-size: 1.65rem; }
+    .meta { color: var(--muted); font-size: 0.94rem; }
+    .meta a { color: #93c5fd; text-decoration: none; }
+    .meta a:hover { text-decoration: underline; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .tab-btn.active {
+      background: var(--blue);
+      color: white;
+      border-color: var(--blue);
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+    select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .bars-wrap { display: grid; gap: 10px; margin-bottom: 16px; }
+    .split-row { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .split-title { font-weight: 600; font-size: 0.92rem; margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .bar-line { display: grid; grid-template-columns: 110px 1fr 110px; gap: 10px; align-items: center; font-size: 0.84rem; margin: 4px 0; }
+    .bar-track { background: #0c1224; height: 12px; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .fig-box img { width: 100%; border-radius: 8px; background: white; padding: 6px; margin-top: 10px; }
+    code { background: #0c1224; padding: 2px 5px; border-radius: 4px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Max-CQ-LeWM: Graph-Free Quasimetric Planning for Pixel JEPAs</h1>
+      <div class="meta">
+        <strong>Author:</strong> <a href="https://github.com/metazero-dev/jepa-forge" target="_blank">metazero-dev (GitHub)</a> ·
+        <a href="https://huggingface.co/metazero" target="_blank">metazero (Hugging Face)</a> ·
+        <strong>License:</strong> MIT<br />
+        <strong>Artifacts:</strong>
+        <a href="https://huggingface.co/metazero/max-cq-lewm" target="_blank">Model (<code>metazero/max-cq-lewm</code>)</a> ·
+        <a href="https://huggingface.co/datasets/metazero/max-cq-lewm-eval" target="_blank">Dataset (<code>metazero/max-cq-lewm-eval</code>)</a> ·
+        <a href="https://github.com/metazero-dev/jepa-forge/releases/tag/v0.1.0-max-cq-lewm" target="_blank">GitHub Release v0.1.0</a>
+      </div>
+      <div class="pills">
+        <button class="tab-btn active" data-tab="bench">1. 3-Seed Benchmark</button>
+        <button class="tab-btn" data-tab="scaling">2. O(1) vs O(M) Scaling</button>
+        <button class="tab-btn" data-tab="ofat">3. OFAT &amp; Robustness</button>
+        <button class="tab-btn" data-tab="neg">4. Diagnostics &amp; Negative Results</button>
+      </div>
+    </header>
+
+    <section id="tab-bench" class="tab-pane active">
+      <div class="card">
+        <div class="controls">
+          <label for="env-filter"><strong>Environment:</strong></label>
+          <select id="env-filter">
+            <option value="ALL">All (7 non-floor splits)</option>
+            <option value="TwoRoom">TwoRoom</option>
+            <option value="Push-T">Push-T</option>
+            <option value="OGBench-Cube">OGBench-Cube</option>
+          </select>
+        </div>
+        <div class="kpi-grid" id="bench-kpis"></div>
+        <div class="bars-wrap" id="bench-bars"></div>
+        <div id="bench-table"></div>
+      </div>
+      <div class="card fig-box">
+        <strong>Publication Figure 1 (3-Seed Benchmark):</strong>
+        <img src="./figs/fig1_main_benchmark.png" alt="3-Seed Planning Benchmark" />
+      </div>
+    </section>
+
+    <section id="tab-scaling" class="tab-pane">
+      <div class="card">
+        <div class="controls">
+          <label for="bank-select"><strong>Offline Support Bank Size M:</strong></label>
+          <select id="bank-select">
+            <option value="1024">1,024 frames</option>
+            <option value="4096">4,096 frames</option>
+            <option value="16384" selected>16,384 frames</option>
+            <option value="65536">65,536 frames</option>
+          </select>
+        </div>
+        <div class="kpi-grid" id="scaling-kpis"></div>
+        <div id="scaling-table"></div>
+      </div>
+      <div class="card fig-box">
+        <strong>Publication Figure 3 (O(1) vs O(M) Scaling on RTX 5060 Ti, B=1, S=300, T=5):</strong>
+        <img src="./figs/fig3_criterion_scaling.png" alt="Criterion Latency and Memory Scaling" />
+      </div>
+    </section>
+
+    <section id="tab-ofat" class="tab-pane">
+      <div class="card">
+        <div class="controls">
+          <label for="sigma-select"><strong>Off-Manifold Noise &sigma; (100 pairs &times; 1,000 samples):</strong></label>
+          <select id="sigma-select">
+            <option value="sigma_0.1">&sigma; = 0.1</option>
+            <option value="sigma_0.5" selected>&sigma; = 0.5</option>
+            <option value="sigma_1.0">&sigma; = 1.0</option>
+            <option value="sigma_2.0">&sigma; = 2.0</option>
+          </select>
+        </div>
+        <div id="ofat-table"></div>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-top: 12px;">
+          <strong>Mechanistic Takeaway:</strong> On 5-step receding-horizon Push-T CEM, <code>ablat_sym</code> (<code>0.627 &plusmn; 0.050</code>) matches Full <code>Max-CQ</code> (<code>0.613 &plusmn; 0.068</code>) within seed noise, demonstrating that gains come primarily from spectral-normalized unfolding (<code>max(L2, q)</code>), graph-free local ball gating (<code>r_knn90</code>), and conservative off-manifold regularization (<code>L_cons</code>, whose removal drops min perturbation ratio to <code>0.539</code> with <code>82.3%</code> of pairs &lt; 0.95).
+        </p>
+      </div>
+      <div class="card fig-box">
+        <strong>Publication Figure 2 (OFAT Ablations &amp; Adversarial Robustness):</strong>
+        <img src="./figs/fig2_ofat_and_robustness.png" alt="OFAT Ablations and Perturbation Robustness" />
+      </div>
+    </section>
+
+    <section id="tab-neg" class="tab-pane">
+      <div class="card">
+        <h3>Documented Negative Results &amp; Failure Modes</h3>
+        <table>
+          <thead>
+            <tr><th>Experiment</th><th>Method</th><th>Push-T Result</th><th>Root Cause</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>Exp 003</code> (DPG)</td><td>Predictor-filtered directed graph (92.4% rejected)</td><td>h=50: 0.52</td><td>Graph shattered into 3,374 SCCs (79 weak components)</td></tr>
+            <tr><td><code>Exp 004</code> (Q-LeWM v1)</td><td>Unconstrained IQE + QRL dual</td><td>h=25: 0.66, h=50: 0.28</td><td>Off-manifold CEM exploitation (-58% cost drop at &sigma;=0.5)</td></tr>
+            <tr><td><code>Exp 004b</code> (CQ-LeWM)</td><td>Additive <code>L2 + q</code> with 0.05 step cap</td><td>h=25: 0.80, h=50: 0.60</td><td>Triangle inequality capped multi-step <code>q_k &le; 0.05 arc_k</code></td></tr>
+            <tr><td><code>Exp 004d</code> (MAQ)</td><td><code>Max-CQ</code> + auxiliary <code>ManifoldEnergyHead</code></td><td>h=25: 0.96, h=50: 0.62</td><td>Underperformed clean local-ball <code>Max-CQ</code> screen (0.98 / 0.66)</td></tr>
+            <tr><td><code>Exp 005/005b</code> (RC)</td><td>Multi-step rollout + minor-axis predictor tuning</td><td>v2: 0.88 / 0.40</td><td>Cut rollout MSE -30.7% yet dulled CEM action sensitivity</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card fig-box">
+        <strong>Publication Figure 4 (Exposure Bias, SIGReg Blind Spots, &amp; Exp 005b Paradox):</strong>
+        <img src="./figs/fig4_diagnostics_and_paradox.png" alt="Diagnostics and MSE vs CEM Paradox" />
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SPLITS = [
+      { key: "tworoom_h25", label: "TwoRoom h=25", env: "TwoRoom", hard: false },
+      { key: "tworoom_h50", label: "TwoRoom h=50*", env: "TwoRoom", hard: true },
+      { key: "tworoom_ood", label: "TwoRoom OOD*", env: "TwoRoom", hard: true },
+      { key: "pusht_h25", label: "Push-T h=25", env: "Push-T", hard: false },
+      { key: "pusht_h50", label: "Push-T h=50*", env: "Push-T", hard: true },
+      { key: "cube_h25", label: "OGBench-Cube h=25", env: "OGBench-Cube", hard: false },
+      { key: "cube_h50", label: "OGBench-Cube h=50*", env: "OGBench-Cube", hard: true },
+    ];
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    async function init() {
+      const [summary, scaling, pert] = await Promise.all([
+        fetch("./assets/summary.json").then((r) => r.json()),
+        fetch("./assets/scaling_benchmark.json").then((r) => r.json()),
+        fetch("./assets/perturbation_audit.json").then((r) => r.json()),
+      ]);
+
+      function renderBench() {
+        const env = document.getElementById("env-filter").value;
+        const rows = SPLITS.filter((s) => env === "ALL" || s.env === env);
+        const mb = summary.main_benchmark;
+        const avg = (k, arr) => (arr.reduce((acc, s) => acc + mb[s.key][k].success_rate_mean, 0) / arr.length).toFixed(3);
+        const hardRows = rows.filter((r) => r.hard);
+        const kpis = [
+          { label: "Filtered Mean — Max-CQ", val: avg("max_cq", rows), color: "var(--red)" },
+          { label: "Filtered Mean — NGC", val: avg("ngc", rows), color: "var(--blue)" },
+          { label: "Filtered Mean — LeWM-L2", val: avg("lewm", rows), color: "var(--muted)" },
+          ...(hardRows.length ? [{ label: "Hard Splits Mean (Max-CQ vs NGC)", val: `${avg("max_cq", hardRows)} vs ${avg("ngc", hardRows)}`, color: "var(--green)" }] : []),
+        ];
+        document.getElementById("bench-kpis").innerHTML = kpis.map((k) =>
+          `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="color:${k.color}">${k.val}</div></div>`
+        ).join("");
+
+        document.getElementById("bench-bars").innerHTML = rows.map((s) => {
+          const l2 = mb[s.key].lewm, ng = mb[s.key].ngc, cq = mb[s.key].max_cq;
+          const line = (name, obj, col) =>
+            `<div class="bar-line"><span>${name}</span><div class="bar-track"><div class="bar-fill" style="width:${(obj.success_rate_mean*100).toFixed(1)}%;background:${col}"></div></div><span><code>${obj.success_rate_mean.toFixed(3)} &plusmn; ${obj.success_rate_std.toFixed(3)}</code></span></div>`;
+          return `<div class="split-row"><div class="split-title"><span>${s.label}</span><span style="color:var(--muted)">Max-CQ ${cq.wall_clock_sec_mean.toFixed(1)}s vs NGC ${ng.wall_clock_sec_mean.toFixed(1)}s</span></div>${line("Max-CQ-LeWM", cq, "var(--red)")}${line("NGC (Graph)", ng, "var(--blue)")}${line("LeWM-L2", l2, "var(--slate)")}</div>`;
+        }).join("");
+
+        document.getElementById("bench-table").innerHTML = `<table><thead><tr><th>Split</th><th>LeWM-L2</th><th>NGC</th><th>Max-CQ-LeWM</th><th>Max-CQ Time</th></tr></thead><tbody>` +
+          rows.map((s) => {
+            const l2 = mb[s.key].lewm, ng = mb[s.key].ngc, cq = mb[s.key].max_cq;
+            return `<tr><td>${s.label}</td><td>${l2.success_rate_mean.toFixed(3)} &plusmn; ${l2.success_rate_std.toFixed(3)}</td><td>${ng.success_rate_mean.toFixed(3)} &plusmn; ${ng.success_rate_std.toFixed(3)}</td><td><strong>${cq.success_rate_mean.toFixed(3)} &plusmn; ${cq.success_rate_std.toFixed(3)}</strong></td><td>${cq.wall_clock_sec_mean.toFixed(1)}s</td></tr>`;
+          }).join("") + `</tbody></table>`;
+      }
+
+      function renderScaling() {
+        const m = Number(document.getElementById("bank-select").value);
+        const cqMs = scaling.max_cq_lewm.median_ms;
+        const cqMb = scaling.max_cq_lewm.extra_state_mb;
+        const sel = scaling.ngc_scaling.find((r) => r.bank_size === m);
+        document.getElementById("scaling-kpis").innerHTML = [
+          { label: "Max-CQ-LeWM Latency (O(1))", val: `${cqMs.toFixed(3)} ms`, color: "var(--red)" },
+          { label: `NGC Cold Dijkstra (M=${m.toLocaleString()})`, val: `${sel.cold_dijkstra_median_ms.toFixed(2)} ms (${(sel.cold_dijkstra_median_ms/cqMs).toFixed(0)}&times;)`, color: "var(--blue)" },
+          { label: `NGC Cached (M=${m.toLocaleString()})`, val: `${sel.cached_median_ms.toFixed(3)} ms (${(sel.cached_median_ms/cqMs).toFixed(2)}&times;)`, color: "#93c5fd" },
+          { label: "Extra State RAM (Max-CQ vs NGC)", val: `${cqMb.toFixed(2)} MB vs ${sel.extra_state_mb.toFixed(2)} MB`, color: "var(--green)" },
+        ].map((k) => `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-val" style="color:${k.color}">${k.val}</div></div>`).join("");
+
+        document.getElementById("scaling-table").innerHTML = `<table><thead><tr><th>Bank Size M</th><th>NGC Cached (ms)</th><th>NGC Cold Dijkstra (ms)</th><th>Max-CQ-LeWM (ms)</th><th>NGC Extra RAM (MB)</th><th>Max-CQ RAM (MB)</th></tr></thead><tbody>` +
+          scaling.ngc_scaling.map((r) => `<tr><td>${r.bank_size.toLocaleString()}</td><td>${r.cached_median_ms.toFixed(3)}</td><td>${r.cold_dijkstra_median_ms.toFixed(2)}</td><td><strong>${cqMs.toFixed(3)}</strong></td><td>${r.extra_state_mb.toFixed(2)}</td><td><strong>${cqMb.toFixed(2)}</strong></td></tr>`).join("") + `</tbody></table>`;
+      }
+
+      function renderOfat() {
+        const sk = document.getElementById("sigma-select").value;
+        const mb = summary.main_benchmark, ofat = summary.ofat_ablations, grp = pert.groups;
+        const rows = [
+          ["Full Max-CQ-LeWM", mb.pusht_h50.max_cq, grp.max_cq_pusht],
+          ["Symmetrized IQE", ofat.ablat_sym_pusht_h50, grp.ablat_sym_pusht],
+          ["No Hard Negatives", ofat.ablat_nohn_pusht_h50, grp.ablat_nohn_pusht],
+          ["No Local Ball (r=0)", ofat.ablat_nolb_pusht_h50, null],
+          ["No L_cons (w=0)", ofat.ablat_nocons_pusht_h50, grp.ablat_nocons_pusht],
+        ];
+        document.getElementById("ofat-table").innerHTML = `<table><thead><tr><th>Variant (Push-T h=50)</th><th>Success (3 seeds)</th><th>Runtime</th><th>asym_q (rev/fwd)</th><th>${sk} min_ratio</th><th>${sk} frac &lt; 0.95</th></tr></thead><tbody>` +
+          rows.map(([name, m, g]) => {
+            const p = g ? g.perturbation[sk] : null;
+            return `<tr><td><strong>${name}</strong></td><td>${m.success_rate_mean.toFixed(3)} &plusmn; ${m.success_rate_std.toFixed(3)}</td><td>${m.wall_clock_sec_mean.toFixed(1)}s</td><td>${g ? `${g.asym_q_rev_over_fwd_median_mean.toFixed(3)} &plusmn; ${g.asym_q_rev_over_fwd_median_std.toFixed(3)}` : "—"}</td><td>${p ? p.d_min_ratio_mean.toFixed(4) : "—"}</td><td>${p ? p.d_frac_below_095_mean.toFixed(3) : "—"}</td></tr>`;
+          }).join("") + `</tbody></table>`;
+      }
+
+      document.getElementById("env-filter").addEventListener("change", renderBench);
+      document.getElementById("bank-select").addEventListener("change", renderScaling);
+      document.getElementById("sigma-select").addEventListener("change", renderOfat);
+      renderBench();
+      renderScaling();
+      renderOfat();
+    }
+    init();
+  </script>
+</body>
+</html>

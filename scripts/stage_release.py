@@ -429,9 +429,13 @@ q_head.load_state_dict({{k.removeprefix("q_head."): v for k, v in sd.items()}}, 
 
 def stage_space_assets() -> None:
     space_assets = RELEASE_DIR / "space/assets"
+    space_figs = RELEASE_DIR / "space/figs"
     space_assets.mkdir(parents=True, exist_ok=True)
+    space_figs.mkdir(parents=True, exist_ok=True)
     for fname in ("summary.json", "scaling_benchmark.json", "perturbation_audit.json"):
         shutil.copy2(REPO_ROOT / "experiments/006_multiseed_max_cq" / fname, space_assets / fname)
+    for fig in sorted((REPO_ROOT / "paper/figs").glob("fig*.png")):
+        shutil.copy2(fig, space_figs / fig.name)
 
 
 def main() -> int:
