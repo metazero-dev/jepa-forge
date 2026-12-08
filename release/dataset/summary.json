@@ -1,0 +1,611 @@
+{
+  "total_validated_runs": 84,
+  "phase3_runs": 71,
+  "locked_s42_baselines": 13,
+  "main_benchmark": {
+    "tworoom_h25": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.86,
+          0.84,
+          0.86
+        ],
+        "success_rate_mean": 0.8533333333333334,
+        "success_rate_std": 0.009428090415820642,
+        "terminal_nn_dist_mean": 6.6700098297754,
+        "terminal_nn_dist_std": 0.3473009750317554,
+        "wall_clock_sec_mean": 116.20286723966576,
+        "wall_clock_sec_std": 2.8153875498689525,
+        "peak_vram_mb_mean": 1795.3023999999998,
+        "param_count": 18034478,
+        "drift_ratio_mean": 2.4820276447693934
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "success_rate_mean": 1.0,
+        "success_rate_std": 0.0,
+        "terminal_nn_dist_mean": 5.810188535168012,
+        "terminal_nn_dist_std": 0.19137476292448743,
+        "wall_clock_sec_mean": 102.11491704866421,
+        "wall_clock_sec_std": 1.381059889148879,
+        "peak_vram_mb_mean": 1799.2847360000003,
+        "param_count": 18034478,
+        "drift_ratio_mean": 2.4820276447693934
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "success_rate_mean": 1.0,
+        "success_rate_std": 0.0,
+        "terminal_nn_dist_mean": 5.813028862867029,
+        "terminal_nn_dist_std": 0.20523344675769256,
+        "wall_clock_sec_mean": 101.76752142333378,
+        "wall_clock_sec_std": 0.6497618738783654,
+        "peak_vram_mb_mean": 1796.801536,
+        "param_count": 18406320,
+        "drift_ratio_mean": 2.4820276447693934
+      }
+    },
+    "tworoom_h50": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.48,
+          0.64,
+          0.6
+        ],
+        "success_rate_mean": 0.5733333333333334,
+        "success_rate_std": 0.0679869268479038,
+        "terminal_nn_dist_mean": 7.954885467696573,
+        "terminal_nn_dist_std": 0.34325926918616506,
+        "wall_clock_sec_mean": 197.22868845933408,
+        "wall_clock_sec_std": 13.39874258203262,
+        "peak_vram_mb_mean": 1795.3023999999998,
+        "param_count": 18034478,
+        "drift_ratio_mean": 2.4820276447693934
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.98,
+          1.0,
+          1.0
+        ],
+        "success_rate_mean": 0.9933333333333333,
+        "success_rate_std": 0.009428090415820642,
+        "terminal_nn_dist_mean": 5.657570593141376,
+        "terminal_nn_dist_std": 0.06676178165454395,
+        "wall_clock_sec_mean": 120.28036235800057,
+        "wall_clock_sec_std": 3.6268119232982,
+        "peak_vram_mb_mean": 1799.2847360000003,
+        "param_count": 18034478,
+        "drift_ratio_mean": 2.4820276447693934
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "success_rate_mean": 1.0,
+        "success_rate_std": 0.0,
+        "terminal_nn_dist_mean": 5.74074382665642,
+        "terminal_nn_dist_std": 0.036781653393245704,
+        "wall_clock_sec_mean": 116.13711100199968,
+        "wall_clock_sec_std": 3.891416040060917,
+        "peak_vram_mb_mean": 1796.801536,
+        "param_count": 18406320,
+        "drift_ratio_mean": 2.4820276447693934
+      }
+    },
+    "tworoom_ood": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.34,
+          0.28,
+          0.3
+        ],
+        "success_rate_mean": 0.3066666666666667,
+        "success_rate_std": 0.024944382578492946,
+        "terminal_nn_dist_mean": 8.586662990171934,
+        "terminal_nn_dist_std": 0.16145365024467803,
+        "wall_clock_sec_mean": 145.84518977899975,
+        "wall_clock_sec_std": 3.178696597959486,
+        "peak_vram_mb_mean": 1795.3023999999998,
+        "param_count": 18034478,
+        "drift_ratio_mean": 2.4820276447693934
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.58,
+          0.6,
+          0.54
+        ],
+        "success_rate_mean": 0.5733333333333334,
+        "success_rate_std": 0.024944382578492918,
+        "terminal_nn_dist_mean": 6.734458959497684,
+        "terminal_nn_dist_std": 0.2699313120972888,
+        "wall_clock_sec_mean": 140.4756520703328,
+        "wall_clock_sec_std": 3.823370856984033,
+        "peak_vram_mb_mean": 1799.2847360000003,
+        "param_count": 18034478,
+        "drift_ratio_mean": 2.4820276447693934
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.6,
+          0.6,
+          0.6
+        ],
+        "success_rate_mean": 0.6,
+        "success_rate_std": 0.0,
+        "terminal_nn_dist_mean": 7.288633838325917,
+        "terminal_nn_dist_std": 0.157828345164017,
+        "wall_clock_sec_mean": 137.5657890356682,
+        "wall_clock_sec_std": 1.7074982988693947,
+        "peak_vram_mb_mean": 1796.801536,
+        "param_count": 18406320,
+        "drift_ratio_mean": 2.4820276447693934
+      }
+    },
+    "pusht_h25": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.94,
+          0.9,
+          0.86
+        ],
+        "success_rate_mean": 0.8999999999999999,
+        "success_rate_std": 0.032659863237109024,
+        "terminal_nn_dist_mean": 8.640505222347423,
+        "terminal_nn_dist_std": 0.14400758109315287,
+        "wall_clock_sec_mean": 113.00733428400115,
+        "wall_clock_sec_std": 1.2602875240462563,
+        "peak_vram_mb_mean": 1795.3023999999998,
+        "param_count": 18034478,
+        "drift_ratio_mean": 8.677773729318085
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.98,
+          0.88,
+          0.84
+        ],
+        "success_rate_mean": 0.8999999999999999,
+        "success_rate_std": 0.05887840577551898,
+        "terminal_nn_dist_mean": 8.52728274127987,
+        "terminal_nn_dist_std": 0.15697598579019853,
+        "wall_clock_sec_mean": 111.88288886533155,
+        "wall_clock_sec_std": 0.8025115601136551,
+        "peak_vram_mb_mean": 1799.2847360000003,
+        "param_count": 18034478,
+        "drift_ratio_mean": 8.677773729318085
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.96,
+          0.88,
+          0.82
+        ],
+        "success_rate_mean": 0.8866666666666666,
+        "success_rate_std": 0.05734883511361752,
+        "terminal_nn_dist_mean": 8.58317740109271,
+        "terminal_nn_dist_std": 0.11149980814838563,
+        "wall_clock_sec_mean": 111.32638453533339,
+        "wall_clock_sec_std": 1.6038143293385316,
+        "peak_vram_mb_mean": 1796.801536,
+        "param_count": 18406320,
+        "drift_ratio_mean": 8.677773729318085
+      }
+    },
+    "pusht_h50": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.54,
+          0.44,
+          0.36
+        ],
+        "success_rate_mean": 0.4466666666666666,
+        "success_rate_std": 0.07363574011458175,
+        "terminal_nn_dist_mean": 9.469451500581751,
+        "terminal_nn_dist_std": 0.1585466744205859,
+        "wall_clock_sec_mean": 206.80576054933348,
+        "wall_clock_sec_std": 14.200636661576466,
+        "peak_vram_mb_mean": 1795.3023999999998,
+        "param_count": 18034478,
+        "drift_ratio_mean": 8.677773729318085
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.68,
+          0.6,
+          0.5
+        ],
+        "success_rate_mean": 0.5933333333333334,
+        "success_rate_std": 0.07363574011458175,
+        "terminal_nn_dist_mean": 8.869667924816687,
+        "terminal_nn_dist_std": 0.18341426561239155,
+        "wall_clock_sec_mean": 194.09203669733506,
+        "wall_clock_sec_std": 12.563354971688383,
+        "peak_vram_mb_mean": 1799.2847360000003,
+        "param_count": 18034478,
+        "drift_ratio_mean": 8.677773729318085
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.64,
+          0.68,
+          0.52
+        ],
+        "success_rate_mean": 0.6133333333333334,
+        "success_rate_std": 0.0679869268479038,
+        "terminal_nn_dist_mean": 9.202870265543472,
+        "terminal_nn_dist_std": 0.08322244255269219,
+        "wall_clock_sec_mean": 180.10876600433403,
+        "wall_clock_sec_std": 8.942040536990016,
+        "peak_vram_mb_mean": 1796.801536,
+        "param_count": 18406320,
+        "drift_ratio_mean": 8.677773729318085
+      }
+    },
+    "cube_h25": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.68,
+          0.78,
+          0.58
+        ],
+        "success_rate_mean": 0.68,
+        "success_rate_std": 0.08164965809277262,
+        "terminal_nn_dist_mean": 8.72369712381132,
+        "terminal_nn_dist_std": 0.03166334298835834,
+        "wall_clock_sec_mean": 160.53401849500128,
+        "wall_clock_sec_std": 5.516956108861784,
+        "peak_vram_mb_mean": 1795.330048,
+        "param_count": 18034628,
+        "drift_ratio_mean": 8.24125235092398
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.76,
+          0.8,
+          0.74
+        ],
+        "success_rate_mean": 0.7666666666666666,
+        "success_rate_std": 0.024944382578492966,
+        "terminal_nn_dist_mean": 8.270141535436883,
+        "terminal_nn_dist_std": 0.049607191411445456,
+        "wall_clock_sec_mean": 155.57135605800067,
+        "wall_clock_sec_std": 2.9811767289331073,
+        "peak_vram_mb_mean": 1799.312384,
+        "param_count": 18034628,
+        "drift_ratio_mean": 8.24125235092398
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.74,
+          0.86,
+          0.68
+        ],
+        "success_rate_mean": 0.7600000000000001,
+        "success_rate_std": 0.0748331477354788,
+        "terminal_nn_dist_mean": 8.29369234437665,
+        "terminal_nn_dist_std": 0.0329036466251589,
+        "wall_clock_sec_mean": 154.24209388266658,
+        "wall_clock_sec_std": 4.08443711925958,
+        "peak_vram_mb_mean": 1796.829184,
+        "param_count": 18406470,
+        "drift_ratio_mean": 8.24125235092398
+      }
+    },
+    "cube_h50": {
+      "lewm": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.5,
+          0.7,
+          0.44
+        ],
+        "success_rate_mean": 0.5466666666666666,
+        "success_rate_std": 0.11115554667022041,
+        "terminal_nn_dist_mean": 9.146573949231763,
+        "terminal_nn_dist_std": 0.06361807697181987,
+        "wall_clock_sec_mean": 219.88792359833556,
+        "wall_clock_sec_std": 20.48072972155014,
+        "peak_vram_mb_mean": 1795.330048,
+        "param_count": 18034628,
+        "drift_ratio_mean": 8.24125235092398
+      },
+      "ngc": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.64,
+          0.7,
+          0.6
+        ],
+        "success_rate_mean": 0.6466666666666666,
+        "success_rate_std": 0.0410960933531265,
+        "terminal_nn_dist_mean": 8.385887910239319,
+        "terminal_nn_dist_std": 0.06092556374642682,
+        "wall_clock_sec_mean": 204.080103892334,
+        "wall_clock_sec_std": 7.545994226605365,
+        "peak_vram_mb_mean": 1799.312384,
+        "param_count": 18034628,
+        "drift_ratio_mean": 8.24125235092398
+      },
+      "max_cq": {
+        "seeds": [
+          42,
+          43,
+          44
+        ],
+        "per_seed_success_rate": [
+          0.66,
+          0.76,
+          0.56
+        ],
+        "success_rate_mean": 0.66,
+        "success_rate_std": 0.08164965809277258,
+        "terminal_nn_dist_mean": 8.367743004372745,
+        "terminal_nn_dist_std": 0.07035670043789347,
+        "wall_clock_sec_mean": 198.7628704083351,
+        "wall_clock_sec_std": 13.453848320593293,
+        "peak_vram_mb_mean": 1796.829184,
+        "param_count": 18406470,
+        "drift_ratio_mean": 8.24125235092398
+      }
+    }
+  },
+  "ofat_ablations": {
+    "ablat_nolb_pusht_h25": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.9,
+        0.84,
+        0.84
+      ],
+      "success_rate_mean": 0.86,
+      "success_rate_std": 0.028284271247461926,
+      "terminal_nn_dist_mean": 8.644836582538556,
+      "terminal_nn_dist_std": 0.15201602608223597,
+      "wall_clock_sec_mean": 113.56404676566551,
+      "wall_clock_sec_std": 3.647774586299334,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 8.677773729318085
+    },
+    "ablat_nolb_pusht_h50": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.62,
+        0.64,
+        0.54
+      ],
+      "success_rate_mean": 0.6,
+      "success_rate_std": 0.043204937989385725,
+      "terminal_nn_dist_mean": 9.283754118090641,
+      "terminal_nn_dist_std": 0.1983941477584125,
+      "wall_clock_sec_mean": 191.01957743000094,
+      "wall_clock_sec_std": 10.0780051012867,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 8.677773729318085
+    },
+    "ablat_nolb_tworoom_h50": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.98,
+        1.0,
+        1.0
+      ],
+      "success_rate_mean": 0.9933333333333333,
+      "success_rate_std": 0.009428090415820642,
+      "terminal_nn_dist_mean": 5.651379716871518,
+      "terminal_nn_dist_std": 0.07706654151304791,
+      "wall_clock_sec_mean": 117.55917581866863,
+      "wall_clock_sec_std": 2.8878929619789644,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 2.4820276447693934
+    },
+    "ablat_nolb_tworoom_ood": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.58,
+        0.64,
+        0.6
+      ],
+      "success_rate_mean": 0.6066666666666666,
+      "success_rate_std": 0.024944382578492966,
+      "terminal_nn_dist_mean": 7.120431963219431,
+      "terminal_nn_dist_std": 0.0891070103085696,
+      "wall_clock_sec_mean": 131.27717324100135,
+      "wall_clock_sec_std": 1.2511742245872,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 2.4820276447693934
+    },
+    "ablat_sym_pusht_h50": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.64,
+        0.68,
+        0.56
+      ],
+      "success_rate_mean": 0.6266666666666667,
+      "success_rate_std": 0.04988876515698588,
+      "terminal_nn_dist_mean": 9.146438115745793,
+      "terminal_nn_dist_std": 0.09845520538381695,
+      "wall_clock_sec_mean": 180.06620828966697,
+      "wall_clock_sec_std": 5.987050168569017,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 8.677773729318085
+    },
+    "ablat_nohn_pusht_h50": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.66,
+        0.6,
+        0.58
+      ],
+      "success_rate_mean": 0.6133333333333333,
+      "success_rate_std": 0.033993463423951924,
+      "terminal_nn_dist_mean": 9.166039977330831,
+      "terminal_nn_dist_std": 0.06194758048548489,
+      "wall_clock_sec_mean": 180.48745255299823,
+      "wall_clock_sec_std": 6.380884372033131,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 8.677773729318085
+    },
+    "ablat_nocons_pusht_h50": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "per_seed_success_rate": [
+        0.62,
+        0.64,
+        0.52
+      ],
+      "success_rate_mean": 0.5933333333333334,
+      "success_rate_std": 0.0524933858267454,
+      "terminal_nn_dist_mean": 9.184860904246804,
+      "terminal_nn_dist_std": 0.05464453895899201,
+      "wall_clock_sec_mean": 183.48135809766973,
+      "wall_clock_sec_std": 9.901162453792427,
+      "peak_vram_mb_mean": 1796.801536,
+      "param_count": 18406320,
+      "drift_ratio_mean": 8.677773729318085
+    }
+  }
+}

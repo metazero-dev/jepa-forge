@@ -1,0 +1,23 @@
+{
+  "target": "jepa_forge.models.q_lewm.QLeWM",
+  "env": "OGBench-Cube",
+  "env_key": "cube",
+  "seed": 42,
+  "upstream_hf_repo": "quentinll/lewm-cube",
+  "iqe_latent_dim": 192,
+  "iqe_hidden_dim": 384,
+  "iqe_num_components": 32,
+  "iqe_group_size": 8,
+  "use_spectral_norm": true,
+  "combine_mode": "max_l2",
+  "q_weight": 1.0,
+  "local_ball_radius": 10.396056175231934,
+  "symmetrize_iqe": false,
+  "step_feasibility_weight": 0.0,
+  "use_manifold_energy": false,
+  "q_head_params": 371842,
+  "q_head_state_dict_scalars": 374274,
+  "base_params": 18034628,
+  "total_params": 18406470,
+  "git_commit": "a9e05e31090888460e587a5340c7dc666f7a1af3"
+}
