@@ -1,7 +1,7 @@
 # jepa-forge — `Max-CQ-LeWM`
 
 **Author:** [`metazero-dev`](https://github.com/metazero-dev) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Links:** [GitHub Repository](https://github.com/metazero-dev/jepa-forge) · [HF Model Weights](https://huggingface.co/metazero/max-cq-lewm) · [HF Evaluation Dataset](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper](paper/q_lewm.md)
+**Links:** [GitHub Repository](https://github.com/metazero-dev/jepa-forge) · [HF Model Weights](https://huggingface.co/metazero/max-cq-lewm) · [HF Evaluation Dataset](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper](paper/max_cq_lewm.md)
 
 Open-source research repository diagnosing and solving the **Folding–Asymmetry–OOD Trilemma** in pixel-based **LeWorldModel (`lucas-maes/le-wm`)** across `TwoRoom`, `Push-T`, and `OGBench-Cube`.
 
@@ -22,7 +22,7 @@ Open-source research repository diagnosing and solving the **Folding–Asymmetry
 | **4 Hard Splits\* Mean** | `0.468` | `0.702` | **`0.718`** (**wins 4/4**) | — |
 
 - **`O(1)` Test-Time Scaling (`M = 65,536`):** `Max-CQ-LeWM` runs in constant **`0.654 ms`** (`1.42 MB` state) vs `NGC` `4.22 ms` cached (`6.45×` slower) and `140.26 ms` cold Dijkstra (`214×` slower, `57.33 MB`).
-- **Full Technical Report & Figures:** [paper/q_lewm.md](paper/q_lewm.md) and [paper/figs/](paper/figs/).
+- **Full Technical Report & Figures:** [paper/max_cq_lewm.md](paper/max_cq_lewm.md) and [paper/figs/](paper/figs/).
 - **Documented Negative Results Preserved:** Discrete directed graphs (`Exp 003`: shattered into 3,374 SCCs, `0.52`), unconstrained IQE (`Exp 004`: CEM exploitation, `0.28`), `5%`-capped additive CQ (`Exp 004b`: `0.60`), auxiliary `m_head` (`Exp 004d`: `0.62`), and autoregressive predictor smoothing (`Exp 005/005b`: `-30.7%` rollout MSE yet `-14 pp` `Push-T h=50` CEM paradox).
 
 ## Quickstart & Reproduction

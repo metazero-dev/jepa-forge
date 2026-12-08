@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate publication-grade matplotlib figures for paper/q_lewm.md strictly from archived JSON outputs."""
+"""Generate publication-grade matplotlib figures for paper/max_cq_lewm.md strictly from archived JSON outputs."""
 
 from __future__ import annotations
 

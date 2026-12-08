@@ -327,7 +327,7 @@ datasets:
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning Heads for LeWorldModel
 
 **Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
+**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper (`paper/max_cq_lewm.md`)](paper/max_cq_lewm.md)
 
 **Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head (SN-IQE head `q_ψ`) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and k-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
 
