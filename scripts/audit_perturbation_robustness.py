@@ -96,15 +96,23 @@ def _eval_checkpoint(
         q_gt_l2_frac = float((q_fwd_scaled > l2).mean())
 
         base_d = model.distance(pz_a, pz_b).cpu().numpy()
-        base_q = (model.q_weight * model.q_head(pz_a, pz_b)).cpu().numpy()
+        base_q_t = model.q_head(pz_a, pz_b)
+        if model.symmetrize_iqe:
+            base_q_t = 0.5 * (base_q_t + model.q_head(pz_b, pz_a))
+        base_q = (model.q_weight * base_q_t).cpu().numpy()
         pert_results = {}
         for sigma, eps in noise_bank.items():
             # eps shape: (M_pairs, N_samples, D)
             n_pairs, n_samp, dim = eps.shape
             zc = pz_a.unsqueeze(1) + eps  # (M, N, D)
             zg = pz_b.unsqueeze(1).expand(n_pairs, n_samp, dim)
-            dc_min = model.distance(zc.reshape(-1, dim), zg.reshape(-1, dim)).view(n_pairs, n_samp).min(dim=1).values.cpu().numpy()
-            qc_min = (model.q_weight * model.q_head(zc.reshape(-1, dim), zg.reshape(-1, dim))).view(n_pairs, n_samp).min(dim=1).values.cpu().numpy()
+            zc_flat = zc.reshape(-1, dim)
+            zg_flat = zg.reshape(-1, dim)
+            dc_min = model.distance(zc_flat, zg_flat).view(n_pairs, n_samp).min(dim=1).values.cpu().numpy()
+            qc_raw = model.q_head(zc_flat, zg_flat)
+            if model.symmetrize_iqe:
+                qc_raw = 0.5 * (qc_raw + model.q_head(zg_flat, zc_flat))
+            qc_min = (model.q_weight * qc_raw).view(n_pairs, n_samp).min(dim=1).values.cpu().numpy()
             d_ratios = dc_min / np.clip(base_d, 1e-6, None)
             q_ratios = qc_min / np.clip(base_q, 1e-6, None)
             pert_results[f"sigma_{sigma:.1f}"] = {
