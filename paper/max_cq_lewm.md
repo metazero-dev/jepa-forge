@@ -55,7 +55,7 @@ Before proposing new planning heads, we locked `eval/` (`eval/tworoom.py`, `eval
 
 ## 4. Method: `Max-CQ-LeWM`
 
-Let $z_a, z_b \in \mathbb{R}^D$ ($D = 192$) be latent goal/state embeddings produced by a **frozen** pretrained `LeWM` ViT-tiny encoder and transformer predictor. `Max-CQ-LeWM` leaves the `18.03M`-parameter dynamics backbone completely untouched and attaches only an Interval Quasimetric Embedding head $q_\psi^{\mathrm{SN\text{-}IQE}}(z_a, z_b)$ (`371,842` parameters, `+2.06%` overhead).
+Let $z_a, z_b \in \mathbb{R}^D$ ($D = 192$) be latent goal/state embeddings produced by a **frozen** pretrained `LeWM` ViT-tiny encoder and transformer predictor. `Max-CQ-LeWM` leaves the `18.03M`-parameter dynamics backbone completely untouched and attaches only an IQE-inspired max-mean quasimetric head $q_\psi^{\mathrm{SN\text{-}IQE}}(z_a, z_b)$ (`371,842` parameters, `+2.06%` overhead).
 
 ### 4.1 Spectral-Normalized Quasimetric Head (`IQEHead`)
 
@@ -67,11 +67,11 @@ where $\alpha_\psi = \sigma(\alpha_{\mathrm{logit}}) \in (0, 1)$ and $s_\psi = \
 
 ### 4.2 Gated Max-Euclidean Criterion ($d_{\mathrm{CQ}}$) & Graph-Free Local Ball ($r_{\mathrm{knn90}}$)
 
-Direct replacement of $\|z_a - z_b\|_2$ with $q_\psi$ distorts local Euclidean gradients inside convex neighborhoods (which dropped `Push-T h=25` from `0.90` to `0.66` in `Exp 004` and `0.80` in `Exp 004b`). Conversely, capping 1-step residuals at `0.05 * ||z_{t+1}-z_t||_2` (`Exp 004b`) mathematically limits multi-step $q_\psi$ below 5% of arc length. We therefore define the **gated pointwise-maximum quasimetric**:
+Direct replacement of $\|z_a - z_b\|_2$ with $q_\psi$ distorts local Euclidean gradients inside convex neighborhoods (which dropped `Push-T h=25` from `0.90` to `0.66` in `Exp 004` and `0.80` in `Exp 004b`). Conversely, capping 1-step residuals at `0.05 * ||z_{t+1}-z_t||_2` (`Exp 004b`) mathematically limits multi-step $q_\psi$ below 5% of arc length. We therefore define the **gated pointwise-maximum distance**:
 
 $$d_{\mathrm{CQ}}(z_a, z_b) = \|z_a - z_b\|_2 + g(z_a, z_b)\,\mathrm{ReLU}\!\left(q_\psi^{\mathrm{SN\text{-}IQE}}(z_a, z_b) - \|z_a - z_b\|_2\right)$$
 
-with smooth local-ball gating $g(z_a, z_b) = \operatorname{clamp}\!\big((\|z_a - z_b\|_2 - r_{\mathrm{knn90}}) / r_{\mathrm{knn90}},\, 0,\, 1\big)$. When $r_{\mathrm{knn90}} = 0$, $d_{\mathrm{CQ}} = \max(\|\cdot\|_2, q_\psi)$ is provably an exact quasimetric everywhere; when $r_{\mathrm{knn90}} > 0$, $d_{\mathrm{CQ}} \equiv \|\cdot\|_2$ identically inside $\|z_a - z_b\|_2 \le r_{\mathrm{knn90}}$ while smoothly unfolding non-Euclidean detours outside the local neighborhood.
+with smooth local-ball gating $g(z_a, z_b) = \operatorname{clamp}\!\big((\|z_a - z_b\|_2 - r_{\mathrm{knn90}}) / r_{\mathrm{knn90}},\, 0,\, 1\big)$. When $r_{\mathrm{knn90}} = 0$, $d_{\mathrm{CQ}} = \max(\|\cdot\|_2, q_\psi)$ is strictly a quasimetric everywhere (as the pointwise maximum of a metric and a quasimetric). When $r_{\mathrm{knn90}} > 0$, $d_{\mathrm{CQ}} \equiv \|\cdot\|_2$ identically inside $\|z_a - z_b\|_2 \le r_{\mathrm{knn90}}$ and equals the exact quasimetric $\max(\|\cdot\|_2, q_\psi)$ for $\|z_a - z_b\|_2 \ge 2 r_{\mathrm{knn90}}$, acting as a smooth gated semi-quasimetric across the transition band $[r_{\mathrm{knn90}}, 2 r_{\mathrm{knn90}}]$.
 
 Critically, $r_{\mathrm{knn90}}$ is computed **once offline during training** from `4,096` randomly sampled offline latent frames (`90`th percentile of 10-NN $\ell_2$ distances: `7.51 ± 0.03` TwoRoom, `11.53 ± 0.04` Push-T, `10.36 ± 0.03` Cube) and stored as a single scalar hyperparameter—zero frames or graphs are retained at test time.
 
@@ -94,13 +94,15 @@ Critically, $r_{\mathrm{knn90}}$ is computed **once offline during training** fr
 ## 5. Experimental Setup
 
 - **Environments & Splits:** `TwoRoom` (`h=25`, `h=50`, `OOD` with randomized `agent.position`, `target.position`, `door.position`), `Push-T` (`h=25`, `h=50`), and `OGBench-Cube` (`h=25`, `h=50`). Each evaluation runs 50 episodes under the **immutable `eval/` harness** (`plan_config`: `horizon=5`, `receding_horizon=5`, `action_block=5`; CEM `num_samples=300`, `n_steps=30`, `topk=30`, `var_scale=1.0`).
-- **Compute-Matched Baselines:** Upstream `LeWM-L2` (`18,034,478` / `18,034,628` params), undirected `NGC` (spatial $k$-NN geodesic graph, `18,034,478` / `18,034,628` params + `4,096`-node graph), and `Max-CQ-LeWM` (`18,406,320` / `18,406,470` params, zero graph). All 84 evaluation runs (`71` Phase 3 clean-git runs + `13` locked `seed=42` baselines) are recorded on a single `NVIDIA GeForce RTX 5060 Ti (16 GB VRAM)` with `require_clean_git=True` (`dirty: false`) and schema-validated in `experiments/006_multiseed_max_cq/summary.json`.
+- **Compute-Matched Baselines:** Upstream `LeWM-L2` (`18,034,478` / `18,034,628` params), undirected `NGC` (latent mutual $k$-NN geodesic graph, `18,034,478` / `18,034,628` params with $k=10$ and $N=4{,}096$ frames using per-goal cached Dijkstra; note You et al., 2026 use $k=15$ with offline all-pairs shortest paths and $N_4$ attachment), and `Max-CQ-LeWM` (`18,406,320` / `18,406,470` params, zero graph). All 84 evaluation runs (`71` Phase 3 clean-git runs + `13` locked `seed=42` baselines) are recorded on a single `NVIDIA GeForce RTX 5060 Ti (16 GB VRAM)` with `require_clean_git=True` (`dirty: false`) and schema-validated in `experiments/006_multiseed_max_cq/summary.json`.
 
 ---
 
 ## 6. Main 3-Seed Results (`seeds = 42, 43, 44`)
 
 `Table 1` and `Figure 1` report 3-seed mean ± std planning success rates, terminal latent NN distances (to the training manifold), wall-clock runtimes, and peak VRAM.
+
+**Table 1:** Three-seed (`42, 43, 44`) CEM planning success rates (`mean ± std`) and mean wall-clock runtimes across all seven non-floor splits.
 
 | Split | `LeWM-L2` Success (Time) | `NGC` Success (Time) | **`Max-CQ-LeWM` Success (Time)** | Best Method |
 |---|---|---|---|---|
@@ -121,13 +123,15 @@ Critically, $r_{\mathrm{knn90}}$ is computed **once offline during training** fr
 
 Key observations from `summary.json`:
 - **Consistent Hard-Split Advantage Without Graphs:** On `TwoRoom OOD` (`door.position` shifts), `Max-CQ-LeWM` achieves `0.600 ± 0.000` across all 3 seeds (zero variance) vs `0.573 ± 0.025` for `NGC` and `0.307 ± 0.025` for `LeWM-L2`. On `OGBench-Cube h=50`, `Max-CQ-LeWM` achieves `0.660 ± 0.082` (`terminal_nn_dist = 8.368 < NGC 8.386 < LeWM 9.147`).
-- **Peak VRAM Parity:** `Max-CQ-LeWM` uses `1,796.8 MB` (`TwoRoom`/`Push-T`) and `1,796.8 MB` (`Cube`), essentially identical to `LeWM-L2` (`1,795.3 MB`) and slightly below `NGC` (`1,799.3 MB`).
+- **Peak VRAM Parity:** `Max-CQ-LeWM` uses `1,796.8 MB` across all three environments (`TwoRoom`/`Push-T`: `1,796.80 MB`; `Cube`: `1,796.83 MB`), essentially identical to `LeWM-L2` (`1,795.3 MB`) and slightly below `NGC` (`1,799.3 MB`).
 
 ---
 
 ## 7. OFAT Ablations & Mechanistic Audit
 
 To isolate which ingredients of `Max-CQ-LeWM` drive planning accuracy, asymmetry, and optimization stability, we evaluated four 3-seed **one-factor-at-a-time (OFAT)** ablations (`experiments/006_multiseed_max_cq/summary.json`) alongside a deterministic perturbation & asymmetry audit over 2,048 validation pairs and 100 start–goal perturbation pairs × 1,000 Gaussian samples (`experiments/006_multiseed_max_cq/perturbation_audit.json`, `Figure 2`).
+
+**Table 2:** Three-seed OFAT ablations (`Push-T h=50`) alongside directional asymmetry and worst-case off-manifold perturbation ratios.
 
 | Variant | `Push-T h=50` Success | `asym_q` ($\mathrm{rev}/\mathrm{fwd}$) | `n0.5` `d_min_ratio` (`frac < 0.95`) | `n1.0` `d_min_ratio` |
 |---|---|---|---|---|
@@ -156,6 +160,8 @@ A naive hypothesis would attribute `Max-CQ-LeWM`'s entire `Push-T h=50` gain ove
 
 To quantify test-time deployment scaling beyond $M=4{,}096$, `scripts/bench_criterion_scaling.py` benchmarked per-call criterion latency (`B=1, S=300, T=5, D=192`) and extra state memory on RTX 5060 Ti across support bank sizes $M \in \{1{,}024,\, 4{,}096,\, 16{,}384,\, 65{,}536\}$ (`experiments/006_multiseed_max_cq/scaling_benchmark.json`, `Figure 3`).
 
+**Table 3:** Per-call criterion latency (`ms`) and extra state memory (`MB`) vs offline support bank size $M$ (`B=1, S=300, T=5, D=192`).
+
 | Criterion | $M = 1{,}024$ | $M = 4{,}096$ | $M = 16{,}384$ | $M = 65{,}536$ | Extra RAM ($M=65{,}536$) |
 |---|---|---|---|---|---|
 | `LeWM-L2` | `0.024 ms` | `0.024 ms` | `0.024 ms` | `0.024 ms` | `0.000 MB` |
@@ -170,7 +176,9 @@ To quantify test-time deployment scaling beyond $M=4{,}096$, `scripts/bench_crit
 
 ## 9. Documented Negative Results & Dead Ends
 
-Preserving failed experiments clarifies why simpler or seemingly intuitive remedies fail (`Table 2` & `Figure 4a`):
+Preserving failed experiments clarifies why simpler or seemingly intuitive remedies fail (`Table 4` & `Figure 4a`):
+
+**Table 4:** Documented Phase 2 negative results and failure modes pruned under pre-registered gates (`experiments/`).
 
 | Experiment | Method Tested | Key Result (`Push-T`) | Root-Cause Failure Mode |
 |---|---|---|---|
@@ -185,9 +193,10 @@ Preserving failed experiments clarifies why simpler or seemingly intuitive remed
 ## 10. Limitations & Reproducibility
 
 1. **Seed Variance on Contact-Rich Manipulation:** `Push-T h=50` (`±0.068`) and `OGBench-Cube h=50` (`±0.082`) exhibit non-trivial 3-seed variance (`50` eval episodes per seed), so single-split improvements over `NGC` (`+0.7 pp` on `TwoRoom h=50` and aggregate 7-split mean, `+1.3` to `+2.7 pp` on `Cube h=50`, `Push-T h=50`, and `TwoRoom OOD`) lie within 3-seed overlap even though `Max-CQ-LeWM` leads on 4/4 hard splits and consistently beats `LeWM-L2` (`+16.7 pp` `Push-T h=50`, `+11.3 pp` `Cube h=50`) without using a graph.
-2. **Visual-Shift Encoder Floor:** When appearance/texture variations collapse the frozen pixel encoder (`Push-T OOD = 0.00` for both `LeWM-L2` and `NGC`), post-hoc planning metrics cannot recover invariant goals; solving visual OOD manipulation requires representation-level regularization during world-model training (Liu et al., 2026; Thil et al., 2026; Ren et al., 2026).
-3. **Short-Horizon Planner Coupling:** `eval/` fixes `horizon=5` receding-horizon CEM. Testing longer planning lookaheads ($H \ge 15$) or one-shot open-loop trajectory optimization where asymmetric detours matter most remains open.
-4. **Reproducibility:** Every figure (`scripts/generate_paper_figures.py`), perturbation check (`scripts/audit_perturbation_robustness.py`), scaling curve (`scripts/bench_criterion_scaling.py`), head training recipe (`scripts/train_phase3_heads.sh`), and checkpoint evaluation (`experiments/006_multiseed_max_cq/configs/*.yaml`) is deterministic, git-SHA-pinned (`dirty: false`), and staged under `release/`. Note that while `ablat_*` OFAT checkpoints (`--local-ball-radius -1`) record full float64 `r_knn90` values in `config.json`, `exp006_max_cq_{tworoom,pusht}_s42` store 4-decimal rounded values (`7.5429`, `11.5207`) and symlink `Exp 004c` trained weights (mathematically valid since `r_knn90` is unused during `is_max_cq` training).
+2. **Offline Data Coverage Asymmetry & Trilemma Scope:** Under test-time compute-matched comparison with `N = 4,096` graph nodes, `Max-CQ-LeWM` trains `q_psi` across all available offline `.h5` trajectories (`--max-episodes 0`), and `eval_mode == "dataset"` samples initial/goal states from the same `.h5` files (unlike `TwoRoom OOD`, which evaluates newly generated geometric layouts). Evaluating `NGC` at larger graph sizes ($N \ge 16{,}384$) and strictly held-out manipulation episodes remains important follow-up work. Moreover, while `Max-CQ-LeWM` resolves manifold folding and `TwoRoom` geometric layout OOD without a graph, visual texture OOD (`Push-T OOD = 0.00` for both `LeWM-L2` and `NGC`) and short-horizon asymmetry remain open.
+3. **Visual-Shift Encoder Floor:** When appearance/texture variations collapse the frozen pixel encoder (`Push-T OOD = 0.00` for both `LeWM-L2` and `NGC`), post-hoc planning metrics cannot recover invariant goals; solving visual OOD manipulation requires representation-level regularization during world-model training (Liu et al., 2026; Thil et al., 2026; Ren et al., 2026).
+4. **Short-Horizon Planner Coupling:** `eval/` fixes `horizon=5` receding-horizon CEM. Testing longer planning lookaheads ($H \ge 15$) or one-shot open-loop trajectory optimization where asymmetric detours matter most remains open.
+5. **Reproducibility:** Every figure (`scripts/generate_paper_figures.py`), perturbation check (`scripts/audit_perturbation_robustness.py`), scaling curve (`scripts/bench_criterion_scaling.py`), head training recipe (`scripts/train_phase3_heads.sh`), and checkpoint evaluation (`experiments/006_multiseed_max_cq/configs/*.yaml`) is seed-pinned and reproducible on clean git commits (`dirty: false`, staged under `release/`): clean-tree re-execution reproduced `TwoRoom OOD s42` bit-identically (`0.60`, `terminal_nn_dist=7.4171`) and `Push-T h50 s42` within `±1/50` episode GPU nondeterminism (`0.62` vs archived `0.64`). Note that while `ablat_*` OFAT checkpoints (`--local-ball-radius -1`) record full float64 `r_knn90` values in `config.json`, `exp006_max_cq_{tworoom,pusht}_s42` store 4-decimal rounded values (`7.5429`, `11.5207`) and symlink `Exp 004c` trained weights (mathematically valid since `r_knn90` is unused during `is_max_cq` training).
 
 ---
 
