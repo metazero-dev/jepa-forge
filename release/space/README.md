@@ -7,7 +7,7 @@ sdk: static
 app_file: index.html
 pinned: false
 license: mit
-short_description: Compare LeWM-L2 vs NGC vs Max-CQ-LeWM across 3-seed JEPA benchmarks
+short_description: Compare LeWM-L2 vs NGC vs Max-CQ-LeWM on JEPA benchmarks
 ---
 
 # Max-CQ-LeWM Interactive Explorer
