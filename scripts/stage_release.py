@@ -54,6 +54,8 @@ def stage_weights(git_sha: str) -> list[dict]:
 
             st_meta = {
                 "method": "Max-CQ-LeWM",
+                "author_github": "metazero-dev",
+                "author_huggingface": "metazero",
                 "env": meta["display"],
                 "seed": str(seed),
                 "upstream_hf_repo": meta["hf_repo"],
@@ -78,6 +80,8 @@ def stage_weights(git_sha: str) -> list[dict]:
 
             clean_cfg = {
                 "target": cfg.get("_target_", "jepa_forge.models.q_lewm.QLeWM"),
+                "author_github": "metazero-dev",
+                "author_huggingface": "metazero",
                 "env": meta["display"],
                 "env_key": env_key,
                 "seed": seed,
@@ -116,7 +120,10 @@ def stage_weights(git_sha: str) -> list[dict]:
     lines = [
         "# Staged `Max-CQ-LeWM` Head Weights (`.safetensors`)",
         "",
-        "Each directory contains a lightweight (`+371,842` parameters, `~1.42 MB` tensors) `q_head.safetensors` planning head and `config.json` trained from frozen offline `LeWM` pixel latents (zero state, proprioception, or reward access).",
+        "**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  ",
+        "**Hub Model:** [`metazero/max-cq-lewm`](https://huggingface.co/metazero/max-cq-lewm)",
+        "",
+        "Each directory contains a lightweight (`+371,842` parameters, `~1.43 MB` file) `q_head.safetensors` planning head and `config.json` trained from frozen offline `LeWM` pixel latents (zero state, proprioception, or reward access).",
         "",
         "> **Note:** `*.safetensors` binaries are ignored by git (`.gitignore`) and staged locally here for Hugging Face Hub / GitHub Release asset upload.",
         "",
@@ -241,6 +248,9 @@ pretty_name: Max-CQ-LeWM Multi-Seed Evaluation Ledger
 
 # Max-CQ-LeWM Evaluation Dataset (`jepa-forge`)
 
+**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Related:** [Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) · [Interactive Space (`metazero/max-cq-lewm-demo`)](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge)
+
 Consolidated clean-git evaluation ledger containing all **{len(rows)}** validated benchmark runs (`dirty: false`) across `TwoRoom`, `Push-T`, and `OGBench-Cube`:
 - `71` clean-git Phase 3 multi-seed & OFAT ablation runs (`seeds = 42, 43, 44`),
 - `13` non-floor locked `seed=42` baseline runs (`results/baselines.json`),
@@ -316,7 +326,12 @@ datasets:
 
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning Heads for LeWorldModel
 
+**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Interactive Space (`metazero/max-cq-lewm-demo`)](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
+
 **Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head ($q_\\psi^{{\\mathrm{{SN\\text{{-}}IQE}}}}$) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and $k$-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
+
+![Compute-Matched Multi-Seed Planning Benchmark](figs/fig1_main_benchmark.png)
 
 ## 1. Benchmark Results (`seeds = 42, 43, 44`, `mean ± std`)
 
@@ -334,6 +349,8 @@ datasets:
 - **`Max-CQ-LeWM`:** **`{cq_ms:.3f} ms` constant**, **`{cq_mb:.2f} MB` constant** (independent of dataset size).
 - **`NGC` ($M = 65{{,}}536$):** `{m65['cached_median_ms']:.2f} ms` cached (**`{m65['cached_median_ms']/cq_ms:.1f}×` slower**), **`{m65['cold_dijkstra_median_ms']:.2f} ms` cold Dijkstra (`{m65['cold_dijkstra_median_ms']/cq_ms:.0f}×` slower)**, **`{m65['extra_state_mb']:.2f} MB` (`{m65['extra_state_mb']/cq_mb:.1f}×` RAM)**.
 
+![Criterion Latency and Memory Scaling](figs/fig3_criterion_scaling.png)
+
 ## 3. OFAT Ablations & Off-Manifold Robustness (`Push-T h=50`, 3 seeds)
 
 | Variant | `Push-T h=50` | `asym_q` (rev/fwd) | $\\sigma=0.5$ `d_min_ratio` (`frac<0.95`) |
@@ -346,14 +363,18 @@ datasets:
 
 > **Honest Mechanistic Takeaway:** On 5-step receding-horizon Push-T CEM, `ablat_sym` (`0.627`) performs within noise of Full `Max-CQ` (`0.613`). Thus, the dominant causal drivers are spectral-normalized triangle-inequality metric unfolding (`max(L2, q)`), $r_{{\\mathrm{{knn90}}}}$ local-ball preservation, and $\\mathcal{{L}}_{{\\mathrm{{cons}}}}$ off-manifold monotonicity regularization.
 
-## 4. Quickstart (`q_head.safetensors`)
+## 4. Quickstart (`metazero/max-cq-lewm`)
 
 ```python
-import json, torch
+import json
+from huggingface_hub import hf_hub_download
 from safetensors.torch import load_file
 from jepa_forge.models.q_lewm import IQEHead
 
-cfg = json.load(open("release/weights/max-cq-lewm-pusht-s42/config.json"))
+cfg_path = hf_hub_download("metazero/max-cq-lewm", "weights/max-cq-lewm-pusht-s42/config.json")
+st_path = hf_hub_download("metazero/max-cq-lewm", "weights/max-cq-lewm-pusht-s42/q_head.safetensors")
+cfg = json.load(open(cfg_path))
+
 q_head = IQEHead(
     latent_dim=cfg["iqe_latent_dim"],
     hidden_dim=cfg["iqe_hidden_dim"],
@@ -361,8 +382,8 @@ q_head = IQEHead(
     group_size=cfg["iqe_group_size"],
     use_spectral_norm=cfg["use_spectral_norm"],
 )
-sd = load_file("release/weights/max-cq-lewm-pusht-s42/q_head.safetensors")
-q_head.load_state_dict({{k.removeprefix("q_head."): v for k, v in sd.items()}})
+sd = load_file(st_path)
+q_head.load_state_dict({{k.removeprefix("q_head."): v for k, v in sd.items()}}, strict=True)
 ```
 
 ## 5. Limitations
@@ -373,6 +394,14 @@ q_head.load_state_dict({{k.removeprefix("q_head."): v for k, v in sd.items()}})
 ## Citation
 
 ```bibtex
+@misc{{metazero2026maxcqlewm,
+  title={{Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning for Pixel-Based JEPA World Models}},
+  author={{metazero-dev}},
+  year={{2026}},
+  howpublished={{\\url{{https://huggingface.co/metazero/max-cq-lewm}}}},
+  note={{Code: https://github.com/metazero-dev/jepa-forge}}
+}}
+
 @article{{maes2026lewm,
   title={{LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels}},
   author={{Maes, Lucas and Le Lidec, Quentin and Scieur, Damien and LeCun, Yann and Balestriero, Randall}},

@@ -155,6 +155,9 @@ def build_demo():
     with gr.Blocks(title="Max-CQ-LeWM Explorer (LeWM-L2 vs NGC vs Max-CQ)") as demo:
         gr.Markdown(
             "# Max-CQ-LeWM: Graph-Free Quasimetric Planning for Pixel JEPAs\n"
+            "**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) / [`metazero`](https://huggingface.co/metazero) · "
+            "[Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) · "
+            "[Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval)\n\n"
             "Compare **LeWM-L2**, **NGC** (`arXiv:2610.25013`), and **Max-CQ-LeWM** across 3-seed benchmarks (`seeds = 42, 43, 44`)."
         )
         with gr.Tab("Multi-Seed Benchmark"):

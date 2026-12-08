@@ -14,7 +14,12 @@ datasets:
 
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning Heads for LeWorldModel
 
+**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Interactive Space (`metazero/max-cq-lewm-demo`)](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [Technical Paper (`paper/q_lewm.md`)](paper/q_lewm.md)
+
 **Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head ($q_\psi^{\mathrm{SN\text{-}IQE}}$) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and $k$-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
+
+![Compute-Matched Multi-Seed Planning Benchmark](figs/fig1_main_benchmark.png)
 
 ## 1. Benchmark Results (`seeds = 42, 43, 44`, `mean ± std`)
 
@@ -38,6 +43,8 @@ datasets:
 - **`Max-CQ-LeWM`:** **`0.654 ms` constant**, **`1.42 MB` constant** (independent of dataset size).
 - **`NGC` ($M = 65{,}536$):** `4.22 ms` cached (**`6.5×` slower**), **`140.26 ms` cold Dijkstra (`214×` slower)**, **`57.33 MB` (`40.4×` RAM)**.
 
+![Criterion Latency and Memory Scaling](figs/fig3_criterion_scaling.png)
+
 ## 3. OFAT Ablations & Off-Manifold Robustness (`Push-T h=50`, 3 seeds)
 
 | Variant | `Push-T h=50` | `asym_q` (rev/fwd) | $\sigma=0.5$ `d_min_ratio` (`frac<0.95`) |
@@ -50,14 +57,18 @@ datasets:
 
 > **Honest Mechanistic Takeaway:** On 5-step receding-horizon Push-T CEM, `ablat_sym` (`0.627`) performs within noise of Full `Max-CQ` (`0.613`). Thus, the dominant causal drivers are spectral-normalized triangle-inequality metric unfolding (`max(L2, q)`), $r_{\mathrm{knn90}}$ local-ball preservation, and $\mathcal{L}_{\mathrm{cons}}$ off-manifold monotonicity regularization.
 
-## 4. Quickstart (`q_head.safetensors`)
+## 4. Quickstart (`metazero/max-cq-lewm`)
 
 ```python
-import json, torch
+import json
+from huggingface_hub import hf_hub_download
 from safetensors.torch import load_file
 from jepa_forge.models.q_lewm import IQEHead
 
-cfg = json.load(open("release/weights/max-cq-lewm-pusht-s42/config.json"))
+cfg_path = hf_hub_download("metazero/max-cq-lewm", "weights/max-cq-lewm-pusht-s42/config.json")
+st_path = hf_hub_download("metazero/max-cq-lewm", "weights/max-cq-lewm-pusht-s42/q_head.safetensors")
+cfg = json.load(open(cfg_path))
+
 q_head = IQEHead(
     latent_dim=cfg["iqe_latent_dim"],
     hidden_dim=cfg["iqe_hidden_dim"],
@@ -65,8 +76,8 @@ q_head = IQEHead(
     group_size=cfg["iqe_group_size"],
     use_spectral_norm=cfg["use_spectral_norm"],
 )
-sd = load_file("release/weights/max-cq-lewm-pusht-s42/q_head.safetensors")
-q_head.load_state_dict({k.removeprefix("q_head."): v for k, v in sd.items()})
+sd = load_file(st_path)
+q_head.load_state_dict({k.removeprefix("q_head."): v for k, v in sd.items()}, strict=True)
 ```
 
 ## 5. Limitations
@@ -77,6 +88,14 @@ q_head.load_state_dict({k.removeprefix("q_head."): v for k, v in sd.items()})
 ## Citation
 
 ```bibtex
+@misc{metazero2026maxcqlewm,
+  title={Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning for Pixel-Based JEPA World Models},
+  author={metazero-dev},
+  year={2026},
+  howpublished={\url{https://huggingface.co/metazero/max-cq-lewm}},
+  note={Code: https://github.com/metazero-dev/jepa-forge}
+}
+
 @article{maes2026lewm,
   title={LeWorldModel: Stable End-to-End Joint-Embedding Predictive Architecture from Pixels},
   author={Maes, Lucas and Le Lidec, Quentin and Scieur, Damien and LeCun, Yann and Balestriero, Randall},

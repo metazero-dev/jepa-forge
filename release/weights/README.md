@@ -1,6 +1,9 @@
 # Staged `Max-CQ-LeWM` Head Weights (`.safetensors`)
 
-Each directory contains a lightweight (`+371,842` parameters, `~1.42 MB` tensors) `q_head.safetensors` planning head and `config.json` trained from frozen offline `LeWM` pixel latents (zero state, proprioception, or reward access).
+**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Hub Model:** [`metazero/max-cq-lewm`](https://huggingface.co/metazero/max-cq-lewm)
+
+Each directory contains a lightweight (`+371,842` parameters, `~1.43 MB` file) `q_head.safetensors` planning head and `config.json` trained from frozen offline `LeWM` pixel latents (zero state, proprioception, or reward access).
 
 > **Note:** `*.safetensors` binaries are ignored by git (`.gitignore`) and staged locally here for Hugging Face Hub / GitHub Release asset upload.
 

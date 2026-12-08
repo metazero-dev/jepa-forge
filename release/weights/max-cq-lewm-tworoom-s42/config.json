@@ -1,5 +1,7 @@
 {
   "target": "jepa_forge.models.q_lewm.QLeWM",
+  "author_github": "metazero-dev",
+  "author_huggingface": "metazero",
   "env": "TwoRoom",
   "env_key": "tworoom",
   "seed": 42,
@@ -19,5 +21,5 @@
   "q_head_state_dict_scalars": 374274,
   "base_params": 18034478,
   "total_params": 18406320,
-  "git_commit": "a9e05e31090888460e587a5340c7dc666f7a1af3"
+  "git_commit": "187db19a46d444276dabed43e0914712fd78771c"
 }

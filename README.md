@@ -1,5 +1,8 @@
 # jepa-forge — `Max-CQ-LeWM`
 
+**Author:** [`metazero-dev`](https://github.com/metazero-dev) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Links:** [GitHub Repository](https://github.com/metazero-dev/jepa-forge) · [HF Model Weights](https://huggingface.co/metazero/max-cq-lewm) · [HF Evaluation Dataset](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Interactive Gradio Space](https://huggingface.co/spaces/metazero/max-cq-lewm-demo) · [Technical Paper](paper/q_lewm.md)
+
 Open-source research repository diagnosing and solving the **Folding–Asymmetry–OOD Trilemma** in pixel-based **LeWorldModel (`lucas-maes/le-wm`)** across `TwoRoom`, `Push-T`, and `OGBench-Cube`.
 
 **`Max-CQ-LeWM`** attaches a lightweight (`+371,842` params, `+2.06%`) spectral-normalized quasimetric planning head ($q_\psi^{\mathrm{SN\text{-}IQE}}$) with graph-free empirical local-ball gating ($r_{\mathrm{knn90}}$) and off-manifold conservative regularization ($\mathcal{L}_{\mathrm{cons}}$) directly over **frozen** `LeWM` representations (zero state, proprioception, or reward access; zero test-time graph).
@@ -44,3 +47,7 @@ MPLCONFIGDIR=/tmp/matplotlib uv run python scripts/generate_paper_figures.py
 - `release/dataset/` — `eval_runs.parquet` / `eval_runs.jsonl` (`86` clean-git runs), `summary.json`, `scaling_benchmark.json`, `perturbation_audit.json`.
 - `release/model_card/README.md` — Hugging Face Model Card.
 - `release/space/` — Self-contained Gradio Space demo (`app.py`, `requirements.txt`, `assets/`).
+
+## License
+
+Released under the [MIT License](LICENSE).

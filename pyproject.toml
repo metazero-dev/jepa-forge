@@ -7,6 +7,10 @@ name = "jepa-forge"
 version = "0.1.0"
 description = "Diagnostics, reproducible experiment ledger, and long-horizon planning research on LeWorldModel and SIGReg."
 readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "metazero-dev", email = "metazero-dev@users.noreply.github.com" },
+]
 requires-python = ">=3.10,<3.13"
 dependencies = [
     "numpy>=1.26",
@@ -32,6 +36,13 @@ lewm = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/jepa_forge"]
+
+[project.urls]
+Homepage = "https://github.com/metazero-dev/jepa-forge"
+Repository = "https://github.com/metazero-dev/jepa-forge"
+Model = "https://huggingface.co/metazero/max-cq-lewm"
+Dataset = "https://huggingface.co/datasets/metazero/max-cq-lewm-eval"
+Space = "https://huggingface.co/spaces/metazero/max-cq-lewm-demo"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
