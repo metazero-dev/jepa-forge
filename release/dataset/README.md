@@ -14,7 +14,7 @@ pretty_name: Max-CQ-LeWM Multi-Seed Evaluation Ledger
 
 # Max-CQ-LeWM Evaluation Dataset (`jepa-forge`)
 
-**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Author:** `metazero` ([GitHub](https://github.com/metazero-dev/jepa-forge) · [Hugging Face](https://huggingface.co/metazero))  
 **Related:** [Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) · [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge)
 
 Consolidated clean-git evaluation ledger containing all **86** validated benchmark runs (`dirty: false`) across `TwoRoom`, `Push-T`, and `OGBench-Cube`:

@@ -120,7 +120,7 @@ def stage_weights(git_sha: str) -> list[dict]:
     lines = [
         "# Staged `Max-CQ-LeWM` Head Weights (`.safetensors`)",
         "",
-        "**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  ",
+        "**Author:** `metazero` ([GitHub](https://github.com/metazero-dev/jepa-forge) · [Hugging Face](https://huggingface.co/metazero))  ",
         "**Hub Model:** [`metazero/max-cq-lewm`](https://huggingface.co/metazero/max-cq-lewm)",
         "",
         "Each directory contains a lightweight (`+371,842` parameters, `~1.43 MB` file) `q_head.safetensors` planning head and `config.json` trained from frozen offline `LeWM` pixel latents (zero state, proprioception, or reward access).",
@@ -248,7 +248,7 @@ pretty_name: Max-CQ-LeWM Multi-Seed Evaluation Ledger
 
 # Max-CQ-LeWM Evaluation Dataset (`jepa-forge`)
 
-**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
+**Author:** `metazero` ([GitHub](https://github.com/metazero-dev/jepa-forge) · [Hugging Face](https://huggingface.co/metazero))  
 **Related:** [Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) · [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge)
 
 Consolidated clean-git evaluation ledger containing all **{len(rows)}** validated benchmark runs (`dirty: false`) across `TwoRoom`, `Push-T`, and `OGBench-Cube`:
@@ -326,8 +326,8 @@ datasets:
 
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning Heads for LeWorldModel
 
-**Author:** [`metazero-dev`](https://github.com/metazero-dev/jepa-forge) (Hugging Face: [`metazero`](https://huggingface.co/metazero))  
-**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper (`paper/max_cq_lewm.md`)](paper/max_cq_lewm.md)
+**Author:** `metazero` ([GitHub](https://github.com/metazero-dev/jepa-forge) · [Hugging Face](https://huggingface.co/metazero))  
+**Links:** [GitHub (`metazero-dev/jepa-forge`)](https://github.com/metazero-dev/jepa-forge) · [Evaluation Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval) · [Technical Paper (PDF)](paper/max_cq_lewm.pdf) · [Markdown](https://github.com/metazero-dev/jepa-forge/blob/main/paper/max_cq_lewm.md)
 
 **Max-CQ-LeWM** attaches a lightweight (`+371,842` parameters, `+2.06%`) spectral-normalized quasimetric planning head (SN-IQE head `q_ψ`) onto frozen **LeWorldModel** (`lucas-maes/le-wm` / `quentinll/lewm`) backbones, eliminating test-time support banks and k-NN graphs while beating **both** ambient `LeWM-L2` and `NGC` (`arXiv:2610.25013`) across hard long-horizon and OOD benchmarks (`seeds = 42, 43, 44`).
 
@@ -396,7 +396,7 @@ q_head.load_state_dict({{k.removeprefix("q_head."): v for k, v in sd.items()}}, 
 ```bibtex
 @misc{{metazero2026maxcqlewm,
   title={{Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning for Pixel-Based JEPA World Models}},
-  author={{metazero-dev}},
+  author={{metazero}},
   year={{2026}},
   howpublished={{\\url{{https://huggingface.co/metazero/max-cq-lewm}}}},
   note={{Code: https://github.com/metazero-dev/jepa-forge}}

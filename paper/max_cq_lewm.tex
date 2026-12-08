@@ -1,0 +1,306 @@
+\documentclass[10pt,letterpaper]{article}
+
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[round]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!65!black]{hyperref}
+\hypersetup{
+  pdftitle={Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning for Pixel-Based JEPA World Models},
+  pdfauthor={metazero},
+  pdfsubject={Joint-Embedding Predictive Architectures, World Models, Quasimetric Planning}
+}
+
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\sloppy
+\emergencystretch=1.5em
+
+% Breakpoints for long monospace paths and underscored flags without swallowing spaces
+\newcommand{\brk}{\hspace{0pt}}
+
+\title{\textbf{Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning for Pixel-Based JEPA World Models}}
+
+\author{
+  \textbf{metazero}\\[2pt]
+  \footnotesize
+  GitHub: \href{https://github.com/metazero-dev/jepa-forge}{\texttt{metazero-dev/jepa-forge}} \;\textbar\;
+  Hugging Face: \href{https://huggingface.co/metazero/max-cq-lewm}{\texttt{metazero/max-cq-lewm}} \;\textbar\;
+  Dataset: \href{https://huggingface.co/datasets/metazero/max-cq-lewm-eval}{\texttt{metazero/max-cq-lewm-eval}}
+}
+
+\date{December 2026 \quad$\cdot$\quad MIT License}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Pixel-based Joint-Embedding Predictive Architectures such as \textbf{LeWorldModel (LeWM)} learn compact latent dynamics via the Sketched-Isotropic-Gaussian Regularizer (SIGReg), yet ambient Euclidean ($\ell_2$) Cross-Entropy Method (CEM) planning degrades severely across longer horizons (\texttt{TwoRoom h=50}: $0.573 \pm 0.068$; \texttt{Push-T h=50}: $0.447 \pm 0.074$) and out-of-distribution (OOD) layout shifts (\texttt{TwoRoom OOD}: $0.307 \pm 0.025$). Recent manifold-graph planning (\textbf{NGC}, \citealt{you2026ngc}) improves planning on \texttt{TwoRoom} and contact-rich manipulation by computing shortest paths over an offline mutual $k$-NN latent graph, but relies on undirected edges that cannot express irreversible contact asymmetry, degrades under unseen OOD layout shifts, and incurs $O(M)$ test-time graph-query and memory scaling in node-bank size $M$ ($N$ in NGC).
+
+We diagnose this \textbf{Folding--Asymmetry--OOD Trilemma} and systematically test discrete directed graphs (\texttt{Exp 003}), unconstrained quasimetrics (\texttt{Exp 004}), additive residual quasimetrics (\texttt{Exp 004b}), auxiliary manifold-energy heads (\texttt{Exp 004d}), and multi-step autoregressive predictor fine-tuning (\texttt{Exp 005/005b}) before promoting \textbf{Max-CQ-LeWM}: a lightweight ($+371{,}842$ parameters, $+2.06\%$), zero-graph planning head trained purely from frozen-encoder offline pixels and trajectory structure (zero state, proprioception, or reward supervision). \texttt{Max-CQ-LeWM} combines a spectral-normalized max-mean ReLU quasimetric head, graph-free empirical local-ball gating ($r_{\mathrm{knn90}}$), and an off-manifold conservative regularizer ($\mathcal{L}_{\mathrm{cons}}$) via a gated max-Euclidean distance $d_{\mathrm{CQ}}$. Across compute-matched 3-seed evaluations (\texttt{seeds 42, 43, 44}) on seven non-floor benchmarks spanning \texttt{TwoRoom}, \texttt{Push-T}, and \texttt{OGBench-Cube}, \texttt{Max-CQ-LeWM} improves aggregate 7-split success rate from $0.615$ (\texttt{LeWM-L2}) and $0.782$ (\texttt{NGC}) to \textbf{$0.789$}, wins \textbf{4/4 hard long-horizon \& OOD splits} ($0.718$ vs.\ $0.702$ \texttt{NGC} and $0.468$ \texttt{LeWM-L2}), cuts planning wall-clock time on every split ($180.1\,\mathrm{s}$ vs.\ $194.1\,\mathrm{s}$ \texttt{NGC} on \texttt{Push-T h=50}), and eliminates test-time graph lookups with constant \textbf{$0.654\,\mathrm{ms}$} latency and \textbf{$1.42\,\mathrm{MB}$} state memory---\textbf{$214\times$ faster} than cold \texttt{NGC} Dijkstra queries ($140.26\,\mathrm{ms}$) and \textbf{$40.4\times$ smaller} ($57.33\,\mathrm{MB}$) at $M = 65{,}536$.
+\end{abstract}
+
+\section{Introduction}
+
+Latent-space Model Predictive Control (MPC) over learned visual world models plans by unrolling an action-conditioned latent dynamics predictor and minimizing latent goal costs over the horizon or at the terminal step \citep{zhou2025dinowm,sobal2025pldm,maes2026lewm}. \textbf{LeWorldModel (LeWM)} \citep{maes2026lewm} trains an end-to-end ViT-tiny pixel encoder and transformer dynamics predictor stably using 1-step prediction plus the Sketched-Isotropic-Gaussian Regularizer (SIGReg), achieving strong standard-horizon control using simple ambient $\ell_2$ CEM terminal costs.
+
+However, our systematic Phase~1 diagnostics expose three intertwined limitations when moving from standard in-distribution horizons (\texttt{h=25}) to hard long-horizon (\texttt{h=50}), asymmetric contact-rich manipulation (\texttt{Push-T}, \texttt{OGBench-Cube}), and OOD variation shifts:
+
+\begin{enumerate}
+  \item \textbf{SIGReg Manifold Folding:} Global $\ell_2$ distances cut through obstacle walls and folded curved manifolds (\texttt{TwoRoom h=25 -> h=50}: $0.853 \to 0.573$).
+  \item \textbf{Undirected Latent Graph Shortcuts \& Non-Parametric Fragility:} Replacing ambient $\ell_2$ with shortest paths along an offline mutual $k$-NN graph constructed over $N$ encoded training latents (\textbf{NGC}, \citealt{you2026ngc}) improves performance on all four LeWM tasks (\texttt{TwoRoom h=50}: $0.993$), yet exhibits key structural limitations in our benchmarks:
+  \begin{itemize}
+    \item Undirected mutual $k$-NN edges cannot express irreversible contact transitions ($35.07\%$ of \texttt{Push-T} $k$-NN edges jump large block displacements, reducing intra-episode Spearman correlation with $|\Delta t|$ from $0.8000$ under $\ell_2$ down to $0.7158$ under \texttt{NGC} at \texttt{seed=42}, as logged in \texttt{experiments/\brk 003\_\brk directed\_\brk pred\_\brk graph/\brk hypothesis.md}).
+    \item Non-parametric bank attachment degrades under OOD geometric layout shifts (\texttt{TwoRoom OOD} \texttt{door.position} shifts double latent NN distance to the $4{,}096$-frame bank from $2.419 \to 4.822$ for starts and $3.268 \to 5.560$ for goals per \texttt{experiments/\brk 004\_\brk q\_\brk lewm\_\brk iqe/\brk hypothesis.md}, dropping \texttt{NGC} to $0.573 \pm 0.025$).
+    \item Maintaining and attaching to an $M$-node latent graph scales linearly to superlinearly with node count $M$: while \citet{you2026ngc} precompute all-pairs shortest paths offline (\texttt{Cached} mode: $4.22\,\mathrm{ms}$ at $M=65{,}536$), constructing and querying dynamic or novel-goal shortest paths (\texttt{Cold Dijkstra}) reaches $140.26\,\mathrm{ms}$ per query alongside $57.33\,\mathrm{MB}$ of extra graph state at $M = 65{,}536$.
+  \end{itemize}
+  \item \textbf{Exposure Bias \& Off-Manifold CEM Exploitation:} Open-loop latent rollout MSE grows by $2.38\times$ (\texttt{TwoRoom}), $8.36\times$ (\texttt{Push-T}), and $8.59\times$ (\texttt{OGBench-Cube}) over just 5 rollout steps (\texttt{seed=42}), while minor-eigenvalue latent directions exhibit large SIGReg Epps--Pulley blind spots (\texttt{blind\_spot\_gap} $= 0.393$ to $0.405$). Worse, replacing $\ell_2$ with a naive unconstrained learned quasimetric (\texttt{Exp 004}) allows CEM's $30 \times 300$ optimizer to exploit off-manifold holes ($8.061 \to 3.384$, $-58\%$ at $\sigma=0.5$ in \texttt{experiments/\brk 004b\_\brk cq\_\brk lewm/\brk hypothesis.md}, collapsing \texttt{Push-T h=50} to $0.28$).
+\end{enumerate}
+
+We show that \textbf{Max-CQ-LeWM} resolves these bottlenecks without modifying the frozen \texttt{LeWM} encoder or predictor weights and without building or querying any test-time graph. Through controlled \textbf{one-factor-at-a-time (OFAT)} ablations and perturbation robustness audits, we also establish an unexpected mechanistic finding: while \texttt{Max-CQ-LeWM} preserves $1.97\times$ directional quasimetric asymmetry on \texttt{Push-T}, \textbf{5-step receding-horizon CEM shows equal planning performance under a symmetrized variant ($0.627$ vs.\ $0.613$)}; instead, the dominant causal drivers of planning improvement and optimization stability are \textbf{spectral-normalized metric unfolding ($\max(\|\cdot\|_2, q)$)}, \textbf{graph-free $r_{\mathrm{knn90}}$ local-ball preservation}, and \textbf{conservative off-manifold regularization ($\mathcal{L}_{\mathrm{cons}}$)}.
+
+\section{Related Work}
+
+\begin{itemize}
+  \item \textbf{Pixel-Based Latent World Models:} DINO-WM \citep{zhou2025dinowm} demonstrates zero-shot latent-space MPC using frozen pre-trained DINOv2 visual features and a ViT transition model, while PLDM \citep{sobal2025pldm} trains JEPA latent dynamics from reward-free offline pixel data for horizon-wise latent MPC with ensemble uncertainty penalties. LeWorldModel \citep{maes2026lewm} introduces stable end-to-end pixel JEPA training using 1-step prediction and SIGReg regularization paired with ambient $\ell_2$ CEM planning. Recent representation-level studies analyze the content--geometry tradeoff when JEPAs learn latent maps \citep{ren2026svreg}, apply temporally centered SIGReg across concatenated dual-view CLS projections for robot policy learning \citep{liu2026tcsigreg}, and decompose latent progression and content coordinates \citep{thil2026sdjepa}. Rather than retraining the underlying encoder or projector, \texttt{Max-CQ-LeWM} leaves frozen LeWM representations intact and upgrades the planning metric geometry directly.
+  \item \textbf{Manifold-Distance Planning:} \citet{you2026ngc} propose Neighborhood Graph Cost (\textbf{NGC}), showing that latent world models benefit from replacing ambient Euclidean terminal costs with shortest-path distances along an undirected mutual $k$-NN graph constructed over $N$ training latents. Our Phase~1--3 benchmarks confirm NGC's large gains over \texttt{LeWM-L2} while quantifying its cross-contact distortion, OOD sensitivity, and $O(M)$ bank memory and query scaling.
+  \item \textbf{Quasimetric Learning:} Interval Quasimetric Embeddings (IQE; \citealt{wang2022iqe}) construct embeddings satisfying non-negativity, zero self-distance, and the exact triangle inequality while permitting directional asymmetry ($q(a,b) \neq q(b,a)$), unlike symmetric metrics. Quasimetric Reinforcement Learning (QRL; \citealt{wang2023qrl}) introduces dual constrained optimization of quasimetrics from offline transitions. Building on these foundations, our \texttt{Max-CQ-LeWM} head learns a spectral-normalized residual projection with a max-mean ReLU quasimetric reduction tailored to \textbf{self-supervised pixel JEPA CEM planning}, adding a strict Euclidean lower-bound gate ($r_{\mathrm{knn90}}$) and conservative off-manifold monotonicity regularization ($\mathcal{L}_{\mathrm{cons}}$) essential to prevent adversarial CEM exploitation.
+\end{itemize}
+
+\section{Baseline Diagnostics \& Failure Analysis}
+
+Before proposing new planning heads, we locked \texttt{eval/} (\texttt{eval/tworoom.py}, \texttt{eval/benchmark.py}, \texttt{eval/schema.json}) and established 15 canonical \texttt{seed=42} baseline runs in \texttt{results/baselines.json} across \texttt{LeWM-L2} and \texttt{NGC}. Key empirical findings (Figure~\ref{fig:diag}):
+
+\begin{enumerate}
+  \item \textbf{Autoregressive Rollout Exposure Bias (Figure~\ref{fig:diag}a):} On 5-step open-loop evaluation (\texttt{action\_block=5}), latent rollout MSE grows rapidly from step~1 to step~5: \texttt{TwoRoom} $0.0609 \to 0.1447$ (\texttt{drift\_ratio} $= 2.38$), \texttt{Push-T} $0.00608 \to 0.05086$ (\texttt{drift\_ratio} $= 8.36$), and \texttt{OGBench-Cube} $0.00389 \to 0.03346$ (\texttt{drift\_ratio} $= 8.59$).
+  \item \textbf{SIGReg Minor-Axis Blind Spots (Figure~\ref{fig:diag}b):} Across all three environments, Epps--Pulley non-Gaussianity stays near zero along random slices ($0.0158$ \texttt{TwoRoom}, $0.00369$ \texttt{Push-T}, $0.00319$ \texttt{Cube}), yet spikes along minor empirical covariance eigenvectors ($0.4091$, $0.4080$, $0.4085$), yielding \texttt{blind\_spot\_gap} values of $0.393$ (\texttt{TwoRoom}), $0.404$ (\texttt{Push-T}), and $0.405$ (\texttt{OGBench-Cube}).
+  \item \textbf{Asymmetry \& Graph Fragmentation (\texttt{Push-T}):} In \texttt{TwoRoom}, forward ($z_t \to z_{t+1}$) and reverse ($z_{t+1} \to z_t$) 1-step predictor residuals are nearly symmetric. In contrast, on \texttt{Push-T}, forward predictor residuals have $1.806$ median norm vs.\ $3.754$ reversed ($>2\times$ causal asymmetry), and 1-step predictor feasibility separates clean intra-episode transitions from spurious cross-episode $k$-NN edges at $0.9428$ ROC-AUC (\texttt{experiments/\brk 003\_\brk directed\_\brk pred\_\brk graph/\brk hypothesis.md}).
+  \item \textbf{Frozen-Encoder Visual OOD Floor (\texttt{Push-T OOD}):} On \texttt{Push-T} visual layout/appearance shifts (\texttt{variation} splits), both \texttt{LeWM-L2} and \texttt{NGC} scored $0.00$ at \texttt{seed=42} (\texttt{terminal\_nn\_dist} $= 10.249$ and $9.551$). Because planning-criterion heads cannot fix frozen pixel encoder collapse under severe visual texture/color domain shifts, multi-seed Phase~3 benchmarking focused on the \textbf{7 non-floor splits} (\texttt{TwoRoom h25, h50, OOD}, \texttt{Push-T h25, h50}, \texttt{OGBench-Cube h25, h50}).
+\end{enumerate}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig4_diagnostics_and_paradox.png}
+  \caption{(a)~5-step open-loop rollout MSE across environments alongside the Exp~005b (\texttt{RC-LeWM}) MSE-vs-CEM paradox ($-30.7\%$ terminal MSE reduction vs.\ $0.54 \to 0.40$ \texttt{Push-T h=50} success drop). (b)~Epps--Pulley non-Gaussianity along random slices vs.\ principal and minor empirical covariance eigenvectors.}
+  \label{fig:diag}
+\end{figure}
+
+\section{Method: \texttt{Max-CQ-LeWM}}
+
+Let $z_a, z_b \in \mathbb{R}^D$ ($D = 192$) be latent goal or predicted embeddings produced by a \textbf{frozen} pretrained \texttt{LeWM} ViT-tiny encoder and transformer predictor. \texttt{Max-CQ-LeWM} leaves the $18.03\,\mathrm{M}$-parameter dynamics backbone untouched and attaches only an IQE-inspired max-mean quasimetric head $q_\psi^{\mathrm{SN\text{-}IQE}}(z_a, z_b)$ ($371{,}842$ trainable parameters, $+2.06\%$ overhead).
+
+\subsection{Spectral-Normalized Quasimetric Head (\texttt{IQEHead})}
+
+Inspired by the max--mean multi-component quasimetric reduction of Interval Quasimetric Embeddings \citep{wang2022iqe,wang2023qrl}, our \texttt{IQEHead} projects any latent vector $z \in \mathbb{R}^D$ through a trainable spectral-normalized residual MLP (\texttt{LayerNorm ->\brk Linear\_SN(192,384) ->\brk SiLU ->\brk Residual\_SN(384) ->\brk Linear\_SN(384,256) +\brk skip\_SN(192,256)}) into coordinates $u(z) \in \mathbb{R}^{K \times M}$ ($K = 32, M = 8$) and evaluates:
+\begin{equation}
+\begin{aligned}
+q_\psi^{\mathrm{SN\text{-}IQE}}(z_a, z_b) &= s_\psi \Bigg[
+  \alpha_\psi \frac{1}{K} \sum_{k=1}^{K} \max_{m=1..M} \mathrm{ReLU}\!\left(u_{k,m}(z_a) - u_{k,m}(z_b)\right) \\
+  &\qquad\qquad + (1 - \alpha_\psi) \frac{1}{KM} \sum_{k,m} \mathrm{ReLU}\!\left(u_{k,m}(z_a) - u_{k,m}(z_b)\right)
+\Bigg],
+\end{aligned}
+\end{equation}
+where $\alpha_\psi = \sigma(\alpha_{\mathrm{logit}}) \in (0, 1)$ and $s_\psi = \mathrm{softplus}(\log s) > 0$. Because each coordinate difference $\mathrm{ReLU}(u(z_a)-u(z_b))$ satisfies non-negativity ($q_\psi \ge 0$), zero self-distance ($q_\psi(z,z)=0$), and subadditivity ($\mathrm{ReLU}(a-c) \le \mathrm{ReLU}(a-b)+\mathrm{ReLU}(b-c)$, preserved under non-negative convex combinations and elementwise maxima), $q_\psi$ satisfies the exact triangle inequality while permitting directional asymmetry ($q_\psi(a, b) \ne q_\psi(b, a)$). At CEM planning time, $u(z_g)$ is encoded \textbf{once per goal}, reducing scoring of all $B \times S$ candidate rollouts to a single vectorized difference/reduction pass on GPU ($0.654\,\mathrm{ms}$ at $B=1, S=300, T=5$).
+
+\subsection{Gated Max-Euclidean Criterion (\texorpdfstring{$d_{\mathrm{CQ}}$}{d\_CQ}) \& Graph-Free Local Ball (\texorpdfstring{$r_{\mathrm{knn90}}$}{r\_knn90})}
+
+Direct replacement of $\|z_a - z_b\|_2$ with $q_\psi$ distorts local Euclidean gradients inside convex neighborhoods (which dropped \texttt{Push-T h=25} from $0.90$ to $0.66$ in \texttt{Exp 004} and $0.80$ in \texttt{Exp 004b}). Conversely, capping 1-step residuals at $0.05\,\|z_{t+1}-z_t\|_2$ (\texttt{Exp 004b}) mathematically limits multi-step $q_\psi$ below $5\%$ of arc length. We therefore define the \textbf{gated pointwise-maximum distance}:
+\begin{equation}
+d_{\mathrm{CQ}}(z_a, z_b) = \|z_a - z_b\|_2 + g(z_a, z_b)\,\mathrm{ReLU}\!\left(q_\psi^{\mathrm{SN\text{-}IQE}}(z_a, z_b) - \|z_a - z_b\|_2\right),
+\end{equation}
+with smooth local-ball gating $g(z_a, z_b) = \operatorname{clamp}\!\big((\|z_a - z_b\|_2 - r_{\mathrm{knn90}}) / r_{\mathrm{knn90}},\, 0,\, 1\big)$. When $r_{\mathrm{knn90}} = 0$, $d_{\mathrm{CQ}} = \max(\|\cdot\|_2, q_\psi)$ is strictly a quasimetric everywhere (as the pointwise maximum of a metric and a quasimetric). When $r_{\mathrm{knn90}} > 0$, $d_{\mathrm{CQ}} \equiv \|\cdot\|_2$ identically inside $\|z_a - z_b\|_2 \le r_{\mathrm{knn90}}$ and equals the exact quasimetric $\max(\|\cdot\|_2, q_\psi)$ for $\|z_a - z_b\|_2 \ge 2 r_{\mathrm{knn90}}$, acting as a smooth gated semi-quasimetric across the transition band $[r_{\mathrm{knn90}}, 2 r_{\mathrm{knn90}}]$.
+
+Critically, $r_{\mathrm{knn90}}$ is computed \textbf{once offline during training} from $4{,}096$ randomly sampled offline latent frames ($90$th percentile of 10-NN $\ell_2$ distances: $7.51 \pm 0.03$ \texttt{TwoRoom}, $11.53 \pm 0.04$ \texttt{Push-T}, $10.36 \pm 0.03$ \texttt{Cube}) and stored as a single scalar hyperparameter---zero frames or graphs are retained at test time.
+
+\subsection{Self-Supervised Offline Training Objective}
+
+\texttt{scripts/\brk train\_q\_lewm.py} (\texttt{-{}-mode max\_cq}, \texttt{-{}-steps 25000}, \texttt{-{}-max-episodes 0}, \texttt{-{}-local-ball-radius -1}, \texttt{-{}-cons-weight 2.0}, \texttt{-{}-dual-eps 0.01}, \texttt{-{}-beta-push 12.0}; exact multi-seed CLI provenance in \texttt{scripts/\brk train\_phase3\_heads.sh}) trains $q_\psi$ purely from cached frozen-encoder latents and episode/step indices ($25{,}000$ AdamW steps, \texttt{batch\_size=1024}, \texttt{lr=3e-4}, $\approx 110\,\mathrm{s}$ per head on RTX~5060~Ti; \textbf{zero access to \texttt{state}, \texttt{proprio}, or \texttt{reward}}). Let $m_1 = \operatorname{median}(\|z_{t+1} - z_t\|_2)$ denote the empirical median 1-step latent displacement across $10{,}000$ sampled intra-episode transitions, used to make all hinge penalties and push-up temperature $\beta_{\mathrm{arc}} = 12.0\,m_1$ dimensionally invariant across environments:
+
+\begin{enumerate}
+  \item \textbf{Normalized 1-Step \& Multi-Step Arc-Length Upper Bounds:} Sample consecutive steps $(z_t, z_{t+1})$ and trajectory sub-segments $(z_t, z_{t+k})$ ($k \sim \mathcal{U}\{1..12\}$) with cumulative Euclidean latent arc length $L(t \to t+k) = \sum_{j=0}^{k-1} \|z_{t+j+1} - z_{t+j}\|_2$. Enforce slack-bounded normalized dual constraints:
+  \begin{gather}
+  \mathcal{L}_{\mathrm{bound},1} = \mathbb{E}\!\left[\left(\frac{\mathrm{ReLU}(q_\psi(z_t, z_{t+1}) - \|z_{t+1} - z_t\|_2)}{m_1}\right)^2\right], \\
+  \mathcal{L}_{\mathrm{bound},k} = \mathbb{E}\!\left[\left(\frac{\mathrm{ReLU}(q_\psi(z_t, z_{t+k}) - L(t \to t+k))}{m_1}\right)^2\right],
+  \end{gather}
+  combined as $\mathcal{L}_{\mathrm{trans}} = \mathcal{L}_{\mathrm{bound},1} + 0.25\,\mathcal{L}_{\mathrm{bound},k}$ under adaptive Lagrange multiplier $\lambda \in [1, 200]$ targeting $\mathcal{L}_{\mathrm{bound},1} \le \epsilon_{\mathrm{dual}}$ ($\epsilon_{\mathrm{dual}} = 0.01$, \texttt{dual\_lr} $= 0.05$). Unlike \texttt{Exp 004b} ($0.05$ multiplier), using the \textbf{exact} 1-step arc bound allows $q_\psi$ to expand up to true geodesic arc length without violating the triangle inequality.
+  \item \textbf{Mixture Geodesic \& Irreversible Barrier Push-Up ($\mathcal{L}_{\mathrm{push}}$):} Maximize separation on raw $q_\psi$ via
+  \begin{equation}
+  \mathcal{L}_{\mathrm{push}} = 0.50\,\mathbb{E}\!\left[e^{-q_\psi(z_r^{(a)}, z_r^{(b)}) / \beta_{\mathrm{arc}}}\right] + 0.25\,\mathbb{E}\!\left[e^{-q_\psi(z_r^{(a)}, z_{\mathrm{hard}}^{(b)}) / \beta_{\mathrm{arc}}}\right] + 0.25\,\mathbb{E}\!\left[e^{-q_\psi(z_{t+k}, z_t) / \beta_{\mathrm{arc}}}\right],
+  \end{equation}
+  combining \textbf{$50\%$ random cross-episode pairs}, \textbf{$25\%$ L2-hard-negative cross-episode pairs} (nearest non-identical Euclidean pairs in the mini-batch targeting folded shortcuts), and \textbf{$25\%$ time-reversed intra-episode pairs} $(z_{t+k}, z_t)$ (targeting irreversible transitions).
+  \item \textbf{Conservative Off-Manifold Regularizer ($\mathcal{L}_{\mathrm{cons}}$):} Define $d_{\max}(a, b) = \max(\|a - b\|_2,\, q_\psi(a, b))$. Sample off-manifold perturbations $\delta \sim \mathcal{N}(0, \sigma^2 I)$ with $\sigma \sim \mathcal{U}(0.15, 1.5)$ around intra-episode anchors $z_t$ and penalize downward cost drift:
+  \begin{equation}
+  \mathcal{L}_{\mathrm{cons}} = w_{\mathrm{cons}}\,\mathbb{E}\!\left[\left(\frac{\mathrm{ReLU}\!\left(d_{\max}(z_t, z_{t+k})_{\mathrm{sg}} - d_{\max}(z_t + \delta, z_{t+k})\right)}{m_1}\right)^2\right], \qquad w_{\mathrm{cons}} = 2.0,
+  \end{equation}
+  with total objective $\mathcal{L} = \mathcal{L}_{\mathrm{push}} + \lambda\,(\mathcal{L}_{\mathrm{trans}} - \epsilon_{\mathrm{dual}}) + \mathcal{L}_{\mathrm{cons}}$. Notice $r_{\mathrm{knn90}}$ is never needed during training and enters only at inference in $d_{\mathrm{CQ}}$.
+\end{enumerate}
+
+\section{Experimental Setup}
+
+\begin{itemize}
+  \item \textbf{Environments \& Splits:} \texttt{TwoRoom} (\texttt{h=25}, \texttt{h=50}, \texttt{OOD} with randomized \texttt{agent.position}, \texttt{target.position}, \texttt{door.position}), \texttt{Push-T} (\texttt{h=25}, \texttt{h=50}), and \texttt{OGBench-Cube} (\texttt{h=25}, \texttt{h=50}). Each evaluation runs 50 episodes under the \textbf{immutable \texttt{eval/} harness} (\texttt{plan\_config}: \texttt{horizon=5}, \texttt{receding\_horizon=5}, \texttt{action\_block=5}; CEM \texttt{num\_samples=300}, \texttt{n\_steps=30}, \texttt{topk=30}, \texttt{var\_scale=1.0}).
+  \item \textbf{Compute-Matched Baselines:} Upstream \texttt{LeWM-L2} ($18{,}034{,}478$ / $18{,}034{,}628$ params), undirected \texttt{NGC} (latent mutual $k$-NN geodesic graph, $18{,}034{,}478$ / $18{,}034{,}628$ params with $k=10$ and $N=4{,}096$ frames using per-goal cached Dijkstra; note \citealt{you2026ngc} use $k=15$ with offline all-pairs shortest paths and $N_4$ attachment), and \texttt{Max-CQ-LeWM} ($18{,}406{,}320$ / $18{,}406{,}470$ params, zero graph). All 84 non-floor evaluation runs ($71$ Phase~3 clean-git runs + $13$ locked \texttt{seed=42} baselines) are recorded on a single NVIDIA GeForce RTX~5060~Ti ($16\,\mathrm{GB}$ VRAM) with \texttt{require\_clean\_git=True} (\texttt{dirty: false}) and schema-validated in \texttt{experiments/\brk 006\_multiseed\_max\_cq/\brk summary.json}.
+\end{itemize}
+
+\section{Main 3-Seed Results (\texttt{seeds = 42, 43, 44})}
+
+Table~\ref{tab:main} and Figure~\ref{fig:main} report 3-seed mean $\pm$ std planning success rates, terminal latent NN distances, wall-clock runtimes, and peak VRAM.
+
+\begin{table}[tbp]
+  \centering
+  \caption{Three-seed (\texttt{42, 43, 44}) CEM planning success rates ($\mathrm{mean} \pm \mathrm{std}$) and mean wall-clock runtimes across all seven non-floor splits. $^*$Hard splits comprise long-horizon \texttt{h=50} stress tests and \texttt{TwoRoom OOD}.}
+  \label{tab:main}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Split} & \textbf{\texttt{LeWM-L2}} & \textbf{\texttt{NGC}} & \textbf{\texttt{Max-CQ-LeWM} (Ours)} & \textbf{Best Method} \\
+    \midrule
+    \texttt{TwoRoom h=25} & $0.853 \pm 0.009$ ($116.2\,\mathrm{s}$) & $\mathbf{1.000 \pm 0.000}$ ($102.1\,\mathrm{s}$) & $\mathbf{1.000 \pm 0.000}$ ($101.8\,\mathrm{s}$) & Tie (\texttt{NGC} / \texttt{Max-CQ}) \\
+    \texttt{TwoRoom h=50}$^*$ & $0.573 \pm 0.068$ ($197.2\,\mathrm{s}$) & $0.993 \pm 0.009$ ($120.3\,\mathrm{s}$) & $\mathbf{1.000 \pm 0.000}$ ($116.1\,\mathrm{s}$) & \textbf{\texttt{Max-CQ-LeWM}} \\
+    \texttt{TwoRoom OOD}$^*$ & $0.307 \pm 0.025$ ($145.8\,\mathrm{s}$) & $0.573 \pm 0.025$ ($140.5\,\mathrm{s}$) & $\mathbf{0.600 \pm 0.000}$ ($137.6\,\mathrm{s}$) & \textbf{\texttt{Max-CQ-LeWM}} \\
+    \texttt{Push-T h=25} & $\mathbf{0.900 \pm 0.033}$ ($113.0\,\mathrm{s}$) & $\mathbf{0.900 \pm 0.059}$ ($111.9\,\mathrm{s}$) & $0.887 \pm 0.057$ ($111.3\,\mathrm{s}$) & \texttt{LeWM-L2} / \texttt{NGC} \\
+    \texttt{Push-T h=50}$^*$ & $0.447 \pm 0.074$ ($206.8\,\mathrm{s}$) & $0.593 \pm 0.074$ ($194.1\,\mathrm{s}$) & $\mathbf{0.613 \pm 0.068}$ ($180.1\,\mathrm{s}$) & \textbf{\texttt{Max-CQ-LeWM}} \\
+    \texttt{OGBench-Cube h=25} & $0.680 \pm 0.082$ ($160.5\,\mathrm{s}$) & $\mathbf{0.767 \pm 0.025}$ ($155.6\,\mathrm{s}$) & $0.760 \pm 0.075$ ($154.2\,\mathrm{s}$) & \texttt{NGC} ($+0.007$) \\
+    \texttt{OGBench-Cube h=50}$^*$ & $0.547 \pm 0.111$ ($219.9\,\mathrm{s}$) & $0.647 \pm 0.041$ ($204.1\,\mathrm{s}$) & $\mathbf{0.660 \pm 0.082}$ ($198.8\,\mathrm{s}$) & \textbf{\texttt{Max-CQ-LeWM}} \\
+    \midrule
+    \textbf{7-Split Macro Mean} & $0.615$ & $0.782$ & $\mathbf{0.789}$ & \textbf{\texttt{Max-CQ-LeWM}} ($+17.3\,\mathrm{pp}$ vs.\ L2) \\
+    \textbf{4 Hard Splits$^*$ Mean} & $0.468$ & $0.702$ & $\mathbf{0.718}$ & \textbf{\texttt{Max-CQ-LeWM}} (wins 4/4) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig1_main_benchmark.png}
+  \caption{Three-seed (\texttt{42, 43, 44}) CEM planning success rates across all seven benchmark splits. \texttt{Max-CQ-LeWM} matches \texttt{NGC} at short horizons without any graph ($1.000$ on \texttt{TwoRoom h=25}, $0.887$ vs.\ $0.900$ on \texttt{Push-T h=25}, $0.760$ vs.\ $0.767$ on \texttt{Cube h=25}), wins all \textbf{4/4 hard splits} (\texttt{TwoRoom h=50}: $1.000$, \texttt{TwoRoom OOD}: $0.600$, \texttt{Push-T h=50}: $0.613$, \texttt{Cube h=50}: $0.660$), and achieves lower wall-clock time on every split.}
+  \label{fig:main}
+\end{figure}
+
+Key observations from \texttt{summary.json}:
+\begin{itemize}
+  \item \textbf{Consistent Hard-Split Advantage Without Graphs:} On \texttt{TwoRoom OOD} (\texttt{door.position} shifts), \texttt{Max-CQ-LeWM} achieves $0.600 \pm 0.000$ across all 3 seeds (zero variance) vs.\ $0.573 \pm 0.025$ for \texttt{NGC} and $0.307 \pm 0.025$ for \texttt{LeWM-L2}. On \texttt{OGBench-Cube h=50}, \texttt{Max-CQ-LeWM} achieves $0.660 \pm 0.082$ (\texttt{terminal\_nn\_dist} $= 8.368 < \text{\texttt{NGC}}\ 8.386 < \text{\texttt{LeWM}}\ 9.147$).
+  \item \textbf{Peak VRAM Parity:} \texttt{Max-CQ-LeWM} uses $1{,}796.8\,\mathrm{MB}$ across all three environments (\texttt{TwoRoom}/\texttt{Push-T}: $1{,}796.80\,\mathrm{MB}$; \texttt{Cube}: $1{,}796.83\,\mathrm{MB}$), essentially identical to \texttt{LeWM-L2} ($1{,}795.3\,\mathrm{MB}$) and slightly below \texttt{NGC} ($1{,}799.3\,\mathrm{MB}$).
+\end{itemize}
+
+\section{OFAT Ablations \& Mechanistic Audit}
+
+To isolate which ingredients of \texttt{Max-CQ-LeWM} drive planning accuracy, asymmetry, and optimization stability, we evaluated four 3-seed \textbf{one-factor-at-a-time (OFAT)} ablations (\texttt{experiments/\brk 006\_multiseed\_max\_cq/\brk summary.json}) alongside a deterministic perturbation \& asymmetry audit over $2{,}048$ validation pairs and $100$ start--goal perturbation pairs $\times$ $1{,}000$ Gaussian samples (\texttt{experiments/\brk 006\_multiseed\_max\_cq/\brk perturbation\_audit.json}, Table~\ref{tab:ofat}, Figure~\ref{fig:ofat}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Three-seed OFAT ablations (\texttt{Push-T h=50}) alongside directional asymmetry ($\mathrm{rev}/\mathrm{fwd}$) and worst-case off-manifold perturbation ratios.}
+  \label{tab:ofat}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    \textbf{Variant} & \textbf{\texttt{Push-T h=50} Success} & \textbf{\texttt{asym\_q}} & \textbf{\texttt{n0.5 d\_min\_ratio} (\texttt{frac < 0.95})} & \textbf{\texttt{n1.0 d\_min\_ratio}} \\
+    \midrule
+    \textbf{Full \texttt{Max-CQ-LeWM}} & $0.613 \pm 0.068$ ($180.1\,\mathrm{s}$) & $\mathbf{1.968 \pm 0.029}$ & $0.912 \pm 0.052$ ($0.010$) & $\mathbf{1.077 \pm 0.024}$ \\
+    \texttt{ablat\_sym} (\texttt{-{}-symmetrize}) & $0.627 \pm 0.050$ ($180.1\,\mathrm{s}$) & $1.000 \pm 0.000$ & $0.828 \pm 0.015$ ($0.157$) & $0.974 \pm 0.003$ \\
+    \texttt{ablat\_nohn} (\texttt{-{}-no-hard-negatives}) & $0.613 \pm 0.034$ ($180.5\,\mathrm{s}$) & $1.475 \pm 0.017$ & $0.935 \pm 0.025$ ($0.007$) & $1.030 \pm 0.029$ \\
+    \texttt{ablat\_nolb} ($r_{\mathrm{local}} = 0.0$) & $0.600 \pm 0.043$ ($191.0\,\mathrm{s}$) & --- & --- & --- \\
+    \texttt{ablat\_nocons} ($w_{\mathrm{cons}} = 0.0$) & $0.593 \pm 0.052$ ($183.5\,\mathrm{s}$) & $2.071 \pm 0.022$ & $\mathbf{0.539 \pm 0.033}$ ($\mathbf{0.823}$) & $\mathbf{0.507 \pm 0.004}$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+Additional \texttt{ablat\_nolb} ($r_{\mathrm{local}} = 0.0$) 3-seed splits confirm local-ball importance: dropping $r_{\mathrm{knn90}}$ degrades \texttt{Push-T h=25} ($0.887 \to 0.860 \pm 0.028$), slows \texttt{Push-T h=50} ($180.1\,\mathrm{s} \to 191.0\,\mathrm{s}$), and drops \texttt{TwoRoom h=50} ($1.000 \to 0.993 \pm 0.009$) while yielding $0.607 \pm 0.025$ on \texttt{TwoRoom OOD}.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig2_ofat_and_robustness.png}
+  \caption{(a)~3-seed OFAT ablations on \texttt{Push-T h=50}. (b)~Worst-case off-manifold adversarial perturbation ratio across $100$ validation pairs $\times$ $1{,}000$ samples. Removing $\mathcal{L}_{\mathrm{cons}}$ triggers severe off-manifold collapse (\texttt{min\_ratio} $= 0.539$ at $\sigma=0.5$, $82.3\%$ of pairs dropping below $0.95$), whereas Full \texttt{Max-CQ} keeps $99.0\%$ of pairs safe (\texttt{d\_p05\_ratio} $= 1.006$, \texttt{d\_median\_ratio} $= 1.138$).}
+  \label{fig:ofat}
+\end{figure}
+
+\subsection{Honest Mechanistic Conclusion from OFAT Ablations}
+
+A naive hypothesis would attribute \texttt{Max-CQ-LeWM}'s entire \texttt{Push-T h=50} gain over \texttt{LeWM-L2} ($0.447 \to 0.613$) to directional asymmetry alone. Our OFAT data falsifies that strong claim and clarifies the true mechanism:
+\begin{itemize}
+  \item On \textbf{5-step receding-horizon Push-T CEM}, \texttt{ablat\_sym} ($0.627 \pm 0.050$) and \texttt{ablat\_nohn} ($0.613 \pm 0.034$) perform within 1-seed noise of Full \texttt{Max-CQ} ($0.613 \pm 0.068$). Because CEM only rolls out 5 steps forward toward a nearby subgoal or final state ($h_{\mathrm{roll}}=5$) and re-plans every step, local metric unfolding dominates short-step action ranking.
+  \item Instead, the causal drivers established by the ablations are:
+  \begin{enumerate}
+    \item \textbf{Conservative Off-Manifold Monotonicity ($\mathcal{L}_{\mathrm{cons}}$):} Without $\mathcal{L}_{\mathrm{cons}}$, $82.3\%$ of $\sigma=0.5$ perturbations lower predicted distance by $>5\%$ (ratio $< 0.95$, \texttt{min\_ratio} $= 0.539$), hurting \texttt{Push-T h=50} ($0.593$). With $\mathcal{L}_{\mathrm{cons}}=2.0$ + SN-IQE, the 3-seed mean \texttt{d\_p05\_ratio} at $\sigma=0.5$ reaches $1.006 \pm 0.008$ ($99.0\%$ of pairs $\ge 0.95$; single seeds $0.998$--$1.016$), whereas small perturbations inside the local ball and below the training $\sigma \ge 0.15$ range ($\sigma=0.1$) remain gentler (\texttt{d\_p05\_ratio} $= 0.919 \pm 0.002$). Notably, Full asymmetric \texttt{Max-CQ} is also markedly more perturbation-stable at $\sigma=0.5$ than \texttt{ablat\_sym} ($1.0\%$ vs.\ $15.7\%$ pairs $< 0.95$).
+    \item \textbf{Graph-Free Local Euclidean Ball ($r_{\mathrm{knn90}}$):} Protects local precision (\texttt{Push-T h=25}: $0.887$ vs.\ $0.860$) and avoids unnecessary head curvature inside local neighborhoods (\texttt{Push-T h=50} runtime $180.1\,\mathrm{s}$ vs.\ $191.0\,\mathrm{s}$).
+    \item \textbf{Mixture Hard Negatives:} Doubles directional asymmetry separation (\texttt{asym\_q}: $1.475 \to 1.968$) for asymmetric dynamics (\texttt{Push-T}) while remaining neutral on symmetric (\texttt{TwoRoom} \texttt{asym\_q} $= 1.039$) and block-pushing (\texttt{Cube} \texttt{asym\_q} $= 1.002$) manifolds.
+  \end{enumerate}
+\end{itemize}
+
+\section{Test-Time Compute \& Memory Scaling (\texorpdfstring{$O(1)$ vs.\ $O(M)$}{O(1) vs. O(M)})}
+
+To quantify test-time deployment scaling beyond $M=4{,}096$, \texttt{scripts/bench\_criterion\_scaling.py} benchmarked per-call criterion latency ($B=1, S=300, T=5, D=192$) and extra state memory on RTX~5060~Ti across support bank sizes $M \in \{1{,}024,\, 4{,}096,\, 16{,}384,\, 65{,}536\}$ (\texttt{experiments/\brk 006\_multiseed\_max\_cq/\brk scaling\_benchmark.json}, Table~\ref{tab:scaling}, Figure~\ref{fig:scaling}).
+
+\begin{table}[tbp]
+  \centering
+  \caption{Per-call criterion latency ($\mathrm{ms}$) and extra state memory ($\mathrm{MB}$) vs.\ offline support bank size $M$ ($B=1, S=300, T=5, D=192$).}
+  \label{tab:scaling}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{Criterion} & $M = 1{,}024$ & $M = 4{,}096$ & $M = 16{,}384$ & $M = 65{,}536$ & \textbf{Extra RAM ($M=65{,}536$)} \\
+    \midrule
+    \texttt{LeWM-L2} & $0.024\,\mathrm{ms}$ & $0.024\,\mathrm{ms}$ & $0.024\,\mathrm{ms}$ & $0.024\,\mathrm{ms}$ & $0.000\,\mathrm{MB}$ \\
+    \textbf{\texttt{Max-CQ-LeWM} ($O(1)$)} & $\mathbf{0.654\,\mathrm{ms}}$ & $\mathbf{0.654\,\mathrm{ms}}$ & $\mathbf{0.654\,\mathrm{ms}}$ & $\mathbf{0.654\,\mathrm{ms}}$ & $\mathbf{1.418\,\mathrm{MB}}$ \\
+    \texttt{NGC (Cached)} & $0.180\,\mathrm{ms}$ & $0.446\,\mathrm{ms}$ & $0.789\,\mathrm{ms}$ & $4.219\,\mathrm{ms}$ (\textbf{$6.45\times$ slower}) & $57.326\,\mathrm{MB}$ (\textbf{$40.4\times$ larger}) \\
+    \texttt{NGC (Cold Dijkstra)} & $1.842\,\mathrm{ms}$ & $6.568\,\mathrm{ms}$ & $28.930\,\mathrm{ms}$ & $\mathbf{140.263\,\mathrm{ms}}$ (\textbf{$214\times$ slower}) & $57.326\,\mathrm{MB}$ (\textbf{$40.4\times$ larger}) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figs/fig3_criterion_scaling.png}
+  \caption{Log--log scaling of criterion latency and extra state memory on RTX~5060~Ti. While \texttt{NGC} scales linearly/superlinearly with offline bank size $M$, \texttt{Max-CQ-LeWM} remains strictly constant ($O(1)$).}
+  \label{fig:scaling}
+\end{figure}
+
+\section{Documented Negative Results \& Dead Ends}
+
+Preserving failed experiments clarifies why simpler or seemingly intuitive remedies fail (Table~\ref{tab:neg} \& Figure~\ref{fig:diag}a):
+
+\begin{table}[tbp]
+  \centering
+  \footnotesize
+  \caption{Documented Phase~2 negative results and failure modes pruned under pre-registered gates (\texttt{experiments/}).}
+  \label{tab:neg}
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}p{3.85cm} >{\raggedright\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    \textbf{Experiment} & \textbf{Method Tested} & \textbf{Key Result (\texttt{Push-T})} & \textbf{Root-Cause Failure Mode} \\
+    \midrule
+    \texttt{Exp 003} (\texttt{DPG}) & Predictor-filtered directed $k$-NN graph ($N=4{,}096$, $92.4\%$ edge rejection) & \texttt{h=50}: $0.52$ & \textbf{Graph Shattering:} Rejecting cross-contact edges fragments the graph into $3{,}374$ SCCs ($79$ weak components), collapsing to fallback $\ell_2$. \\
+    \texttt{Exp 004} (\texttt{Q-LeWM v1}) & Unconstrained IQE + QRL dual (Spearman $0.912$ in \texttt{004b/\brk hypothesis.md}) & \texttt{h=25}: $0.66$, \texttt{h=50}: $0.28$ & \textbf{CEM Adversarial Exploitation:} Off-manifold $\sigma=0.5$ noise drops $q$ by $-58\%$ ($8.06 \to 3.38$), driving rollouts off-manifold (\texttt{nn} $=9.778$). \\
+    \texttt{Exp 004b} (\texttt{CQ-LeWM}) & Additive \texttt{L2 + q} with $0.05\,\ell_{2,1}$ bound \& SN + $\mathcal{L}_{\mathrm{cons}}$ & \texttt{h=25}: $0.80$, \texttt{h=50}: $0.60$ & \textbf{Triangle Inequality Cap:} $q_1 \le 0.05\,\ell_{2,1}$ caps multi-step $q_k \le 0.05\,\mathrm{arc}_k$; additive $q$ perturbs \texttt{h=25}. \\
+    \texttt{Exp 004d} (\texttt{MAQ}) & \texttt{Max-CQ} + auxiliary spectral-norm \texttt{ManifoldEnergyHead} (\texttt{m\_head}) & \texttt{h=25}: $0.96$, \texttt{h=50}: $0.62$ (\texttt{nn} $=9.205$) & Auxiliary \texttt{m\_head} failed to improve over local-ball \texttt{Max-CQ} screen ($0.98 / 0.66$ in \texttt{004c/\brk pusht\_r10\_h\{25,50\}}). \\
+    \texttt{Exp 005/005b} (\texttt{RC}) & Autoregressive rollout + minor-axis predictor fine-tuning ($+0$ params) & \texttt{v1}: $0.72 / 0.26$; \texttt{v2}: $0.88 / 0.40$ & \textbf{MSE-vs-CEM Paradox (Figure~\ref{fig:diag}a):} \texttt{v2} cuts 5-step rollout MSE by $\mathbf{-30.7\%}$ ($0.0509 \to 0.0353$), yet smooths conditional expectations, dulling CEM action sensitivity (\texttt{nn}: $9.256 \to 9.616$). \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Limitations \& Reproducibility}
+
+\begin{enumerate}
+  \item \textbf{Seed Variance on Contact-Rich Manipulation:} \texttt{Push-T h=50} ($\pm 0.068$) and \texttt{OGBench-Cube h=50} ($\pm 0.082$) exhibit non-trivial 3-seed variance ($50$ eval episodes per seed), so single-split improvements over \texttt{NGC} ($+0.7\,\mathrm{pp}$ on \texttt{TwoRoom h=50} and aggregate 7-split mean, $+1.3$ to $+2.7\,\mathrm{pp}$ on \texttt{Cube h=50}, \texttt{Push-T h=50}, and \texttt{TwoRoom OOD}) lie within 3-seed overlap even though \texttt{Max-CQ-LeWM} leads on 4/4 hard splits and consistently beats \texttt{LeWM-L2} ($+16.7\,\mathrm{pp}$ \texttt{Push-T h=50}, $+11.3\,\mathrm{pp}$ \texttt{Cube h=50}) without using a graph.
+  \item \textbf{Offline Data Coverage Asymmetry \& Trilemma Scope:} Under test-time compute-matched comparison with $N = 4{,}096$ graph nodes, \texttt{Max-CQ-LeWM} trains $q_\psi$ across all available offline \texttt{.h5} trajectories (\texttt{-{}-max-episodes 0}), and \texttt{eval\_mode == "dataset"} samples initial/goal states from the same \texttt{.h5} files (unlike \texttt{TwoRoom OOD}, which evaluates newly generated geometric layouts). Evaluating \texttt{NGC} at larger graph sizes ($N \ge 16{,}384$) and strictly held-out manipulation episodes remains important follow-up work. Moreover, while \texttt{Max-CQ-LeWM} resolves manifold folding and \texttt{TwoRoom} geometric layout OOD without a graph, visual texture OOD (\texttt{Push-T OOD} $= 0.00$ for both \texttt{LeWM-L2} and \texttt{NGC}) and short-horizon asymmetry remain open.
+  \item \textbf{Visual-Shift Encoder Floor:} When appearance/texture variations collapse the frozen pixel encoder (\texttt{Push-T OOD} $= 0.00$ for both \texttt{LeWM-L2} and \texttt{NGC}), post-hoc planning metrics cannot recover invariant goals; solving visual OOD manipulation requires representation-level regularization during world-model training \citep{liu2026tcsigreg,thil2026sdjepa,ren2026svreg}.
+  \item \textbf{Short-Horizon Planner Coupling:} \texttt{eval/} fixes \texttt{horizon=5} receding-horizon CEM. Testing longer planning lookaheads ($H \ge 15$) or one-shot open-loop trajectory optimization where asymmetric detours matter most remains open.
+  \item \textbf{Reproducibility:} Every figure (\texttt{scripts/\brk generate\_paper\_figures.py}), perturbation check (\texttt{scripts/\brk audit\_perturbation\_robustness.py}), scaling curve (\texttt{scripts/\brk bench\_criterion\_scaling.py}), head training recipe (\texttt{scripts/\brk train\_phase3\_heads.sh}), and checkpoint evaluation (\texttt{experiments/\brk 006\_multiseed\_max\_cq/\brk configs/*.yaml}) is seed-pinned and reproducible on clean git commits (\texttt{dirty: false}, staged under \texttt{release/}): clean-tree re-execution reproduced \texttt{TwoRoom OOD s42} bit-identically ($0.60$, \texttt{terminal\_nn\_dist} $= 7.4171$) and \texttt{Push-T h50 s42} within $\pm 1/50$ episode GPU nondeterminism ($0.62$ vs.\ archived $0.64$). Note that while \texttt{ablat\_*} OFAT checkpoints (\texttt{-{}-local-ball-radius -1}) record full float64 $r_{\mathrm{knn90}}$ values in \texttt{config.json}, \texttt{exp006\_\brk max\_cq\_\brk \{tworoom,pusht\}\_\brk s42} store 4-decimal rounded values ($7.5429$, $11.5207$) and symlink \texttt{Exp 004c} trained weights (mathematically valid since $r_{\mathrm{knn90}}$ is unused during \texttt{is\_max\_cq} training).
+\end{enumerate}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

@@ -1,6 +1,6 @@
 # Max-CQ-LeWM: Graph-Free Conservative Quasimetric Planning for Pixel-Based JEPA World Models
 
-**Author:** `metazero-dev` ([GitHub: metazero-dev/jepa-forge](https://github.com/metazero-dev/jepa-forge) | [Hugging Face: metazero](https://huggingface.co/metazero))  
+**Author:** `metazero` ([GitHub: metazero-dev/jepa-forge](https://github.com/metazero-dev/jepa-forge) | [Hugging Face: metazero](https://huggingface.co/metazero))  
 **Release:** [HF Model (`metazero/max-cq-lewm`)](https://huggingface.co/metazero/max-cq-lewm) | [HF Dataset (`metazero/max-cq-lewm-eval`)](https://huggingface.co/datasets/metazero/max-cq-lewm-eval)  
 **Code & Artifacts:** `src/jepa_forge/models/q_lewm.py`, `results/baselines.json`, `experiments/006_multiseed_max_cq/`
 
